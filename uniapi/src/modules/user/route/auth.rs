@@ -131,7 +131,7 @@ async fn device_authorization(
     let verification_uri = format!("{}/auth/device", request_origin(&headers));
     let formatted_user_code = format!("{}-{}", &user_code[..4], &user_code[4..]);
 
-    tracing::info!(%device_code, client_id = %request.client_id, "device authorization issued");
+    tracing::info!(client_id = %request.client_id, "device authorization issued");
 
     Ok(Json(DeviceAuthorizationResponse {
         device_code: device_code.to_string(),
@@ -346,7 +346,7 @@ async fn vatsim_callback(
                     Some("/auth/device"),
                 ));
             };
-            tracing::info!(%user_code, user_id = %user.id, "associating device authorization with user");
+            tracing::info!(user_id = %user.id, "associating device authorization with user");
             services
                 .device_authorization()
                 .associate_user(&user_code, user.id)

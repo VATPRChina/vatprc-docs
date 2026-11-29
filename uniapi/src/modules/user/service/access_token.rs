@@ -158,11 +158,6 @@ impl AccessTokenService {
         code: &str,
         client_id: &str,
     ) -> Result<Option<ValidatedAuthorizationCode>, AccessTokenServiceError> {
-        tracing::info!(
-            "validation: {:?} / {:?}",
-            self.decoding_key,
-            self.encoding_key
-        );
         let mut validation = Validation::new(Algorithm::ES256);
         validation.set_issuer(&[&self.issuer]);
         validation.set_audience(&[&self.audience]);
