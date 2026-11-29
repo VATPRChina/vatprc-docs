@@ -98,6 +98,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   component: RootLayout,
   errorComponent: ({ error }) => {
     useEffect(() => {
+      if (import.meta.env.DEV) return;
       void import("@sentry/tanstackstart-react").then(({ captureException }) => captureException(error));
     }, [error]);
 
