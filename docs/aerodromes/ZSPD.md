@@ -257,27 +257,17 @@ C、D 类航空器高度 450 m，A、B 类航空器高度 300 m。
 
 #### 4.1.6 与对进近管制区提供雷达管制服务的席位的移交
 
-##### **北向运行**
-
 | 优先级 | 席位        | 频率    | 离场方向                               |
 | :----- | :---------- | :------ | :------------------------------------- |
 | 1      | ZSSS_PF_APP | 121.100 | 全部                                   |
 | 2      | ZSSS_E_APP  | 127.750 | 全部                                   |
 | 3      | ZSSS_APP    | 120.300 | 全部                                   |
-| 4      | ZSSS_E_CTR  | 120.750 | PIKAS、SURAK、ODULO、LAMEN、MIGOL、HSN |
-| 4      | ZSSS_W_CTR  | 132.400 | SASAN、NXD、AND                        |
-| 5      | ZSSS_CTR    | 120.750 | PIKAS、SURAK、ODULO、LAMEN、MIGOL、HSN |
-| 5      | ZSSS_CTR    | 132.400 | SASAN、NXD、AND                        |
-
-##### **南向运行**
-
-| 优先级 | 席位        | 频率    | 离场方向 |
-| :----- | :---------- | :------ | :------- |
-| 1      | ZSSS_PF_APP | 121.100 | 全部     |
-| 2      | ZSSS_E_APP  | 127.750 | 全部     |
-| 3      | ZSSS_APP    | 120.300 | 全部     |
-| 4      | ZSSS_E_CTR  | 120.750 | 全部     |
-| 5      | ZSSS_CTR    | 120.750 | 全部     |
+| 4      | ZSSS_W_CTR  | 132.400 | 全部                        |
+| 5      | ZSSS_C_CTR  | 132.625 | 全部 |
+| 6      | ZSSS_E_CTR  | 120.750 | 全部 |
+| 7      | ZSSS_CTR    | 132.400 | PIKAS、SASAN          |
+| 7      | ZSSS_CTR    | 132.625 | NXD、AND、HSN          |
+| 7      | ZSSS_CTR    | 120.750 | SURAK、ODULO、LAMEN、MIGOL |
 
 #### 4.1.7 T5、T6 滑行道的运行
 
