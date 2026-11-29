@@ -33,7 +33,7 @@ impl VatsimAuthClient {
         }
     }
 
-    #[instrument(skip(self, code_challenge), fields(state = %state))]
+    #[instrument(skip_all)]
     pub fn authorization_url(
         &self,
         state: &str,

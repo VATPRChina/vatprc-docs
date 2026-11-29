@@ -1,14 +1,15 @@
 use axum::extract::{OriginalUri, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Json, Router, middleware};
-use opentelemetry::KeyValue;
+use opentelemetry_instrumentation_tower::http::extractors::{
+    AxumMatchedPathExtractor, NoOpExtractor,
+};
 use serde::Serialize;
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
-use tower_http::trace::{DefaultMakeSpan, DefaultOnRequest, DefaultOnResponse, TraceLayer};
-use tracing::{Level, instrument};
+use tracing::instrument;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_scalar::{Scalar, Servable};
 
@@ -47,7 +48,7 @@ struct HealthResponse {
 
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(health))]
-pub(crate) struct ApiDoc;
+pub struct ApiDoc;
 
 pub fn router(services: Services) -> Router {
     let auth_services = services.clone();
@@ -96,29 +97,23 @@ pub fn router(services: Services) -> Router {
             auth_services,
             auth::authenticate,
         ))
-        .layer(middleware::from_fn(record_request_status))
-        .layer(cors_layer())
+        .layer(build_cors_layer())
         .layer(CatchPanicLayer::custom(
             |e: Box<dyn std::any::Any + Send + 'static>| {
-                if let Some(s) = e.downcast_ref::<String>() {
-                    tracing::error!("service panicked: {}", s);
-                } else if let Some(s) = e.downcast_ref::<&str>() {
-                    tracing::error!("service panicked: {}", s);
-                } else {
-                    tracing::error!(
-                        "service panicked but `CatchPanic` was unable to downcast the panic info"
-                    );
-                };
+                let message = e
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| e.downcast_ref::<&str>().copied());
+                tracing::error!(
+                    name: "http.server.request.exception",
+                    { exception.type = "panic", exception.message = message },
+                    "service panicked"
+                );
 
                 ApiError::Internal.into_response()
             },
         ))
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
-                .on_request(DefaultOnRequest::new().level(Level::INFO))
-                .on_response(DefaultOnResponse::new().level(Level::INFO)),
-        )
+        .layer(build_tracing_layer())
 }
 
 async fn endpoint_not_found(OriginalUri(uri): OriginalUri) -> ApiError {
@@ -132,7 +127,7 @@ async fn stylesheet() -> impl IntoResponse {
     )
 }
 
-fn cors_layer() -> CorsLayer {
+fn build_cors_layer() -> CorsLayer {
     let allow_origin = AllowOrigin::predicate(|origin, _| is_vatprc_origin(origin));
 
     CorsLayer::new()
@@ -159,30 +154,33 @@ fn is_vatprc_origin(origin: &HeaderValue) -> bool {
             .is_some_and(|host| host.ends_with(".vatprc.net"))
 }
 
-#[instrument(skip(request, next), fields(http.method = %request.method(), http.target = %request.uri().path()))]
-async fn record_request_status(
-    request: axum::extract::Request,
-    next: middleware::Next,
-) -> Response {
-    let method = request.method().clone();
-    let path = request.uri().path().to_string();
-    let response = next.run(request).await;
-    let status = response.status();
-
-    opentelemetry::global::meter("vatprc-uniapi")
-        .u64_counter("http.server.request.status")
-        .with_description("Number of HTTP responses by status code")
+fn build_tracing_layer() -> opentelemetry_instrumentation_tower::http::server::Layer<
+    AxumMatchedPathExtractor,
+    NoOpExtractor,
+    NoOpExtractor,
+> {
+    opentelemetry_instrumentation_tower::http::server::LayerBuilder::builder()
+        .with_sensitive_query_parameters([
+            "X-Amz-Signature",
+            "X-Amz-Credential",
+            "X-Amz-Security-Token",
+            "AWSAccessKeyId",
+            "Signature",
+            "sig",
+            "X-Goog-Signature",
+            "code",
+            "state",
+            "user_code",
+            "device_code",
+            "access_token",
+            "refresh_token",
+            "client_secret",
+            "code_verifier",
+            "id_token",
+            "redirect_uri",
+        ])
         .build()
-        .add(
-            1,
-            &[
-                KeyValue::new("http.request.method", method.to_string()),
-                KeyValue::new("url.path", path),
-                KeyValue::new("http.response.status_code", i64::from(status.as_u16())),
-            ],
-        );
-
-    response
+        .expect("valid HTTP telemetry configuration")
 }
 
 #[instrument]
@@ -231,4 +229,86 @@ async fn health(State(services): State<Services>) -> impl IntoResponse {
         }),
     )
         .into_response()
+}
+
+#[tokio::test]
+#[cfg(test)]
+async fn exported_http_attributes() {
+    use axum::{Router, body::Body, http::Request, http::StatusCode, routing::any};
+    use opentelemetry::{KeyValue, global};
+    use opentelemetry_sdk::{
+        metrics::{
+            InMemoryMetricExporter, SdkMeterProvider,
+            data::{AggregatedMetrics, MetricData},
+        },
+        trace::{InMemorySpanExporter, SdkTracerProvider},
+    };
+    use tower::ServiceExt;
+
+    let spans = InMemorySpanExporter::default();
+    let traces = SdkTracerProvider::builder()
+        .with_simple_exporter(spans.clone())
+        .build();
+    let metrics = InMemoryMetricExporter::default();
+    let meters = SdkMeterProvider::builder()
+        .with_periodic_exporter(metrics.clone())
+        .build();
+    global::set_tracer_provider(traces.clone());
+    global::set_meter_provider(meters.clone());
+    let router = Router::new()
+        .route(
+            "/auth/callback/{provider}",
+            any(StatusCode::SERVICE_UNAVAILABLE),
+        )
+        .layer(build_tracing_layer());
+    for method in ["CUSTOM-A", "CUSTOM-B", "GET"] {
+        let request = Request::builder().method(method).uri(
+            "/auth/callback/vatsim?code=secret&%73tate=secret&user_code=secret&sig=secret&lang=en",
+        );
+        // X-Forwarded-Proto is not supported upstream
+        assert_eq!(
+            router
+                .clone()
+                .oneshot(request.body(Body::empty()).unwrap())
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+    }
+    let exported = spans.get_finished_spans().unwrap();
+    assert_eq!(exported.len(), 3);
+    for (span, method) in exported.iter().zip(["CUSTOM-A", "CUSTOM-B", "GET"]) {
+        // http.request.method / http.request.method_original is not supported upstream
+        assert_eq!(span.name, format!("{method} /auth/callback/{{provider}}"));
+        for attribute in [
+            KeyValue::new("http.request.method", method),
+            KeyValue::new("url.scheme", ""),
+            KeyValue::new(
+                "url.query",
+                "code=REDACTED&%73tate=secret&user_code=REDACTED&sig=REDACTED&lang=en",
+            ),
+            // error.type is not supported upstream
+        ] {
+            assert_eq!(
+                span.attributes
+                    .iter()
+                    .find(|a| a.key == attribute.key)
+                    .map(|a| a.value.as_str()),
+                Some(attribute.value.as_str()),
+            );
+        }
+    }
+    meters.force_flush().unwrap();
+    let exported = metrics.get_finished_metrics().unwrap();
+    let duration = exported
+        .iter()
+        .flat_map(|batch| batch.scope_metrics())
+        .flat_map(|scope| scope.metrics())
+        .find(|metric| metric.name() == "http.server.request.duration")
+        .unwrap();
+    let AggregatedMetrics::F64(MetricData::Histogram(histogram)) = duration.data() else {
+        panic!("expected duration histogram")
+    };
+    assert_eq!(histogram.data_points().count(), 3);
 }
