@@ -2,6 +2,7 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rand::Rng;
 use reqwest::Url;
+use reqwest_middleware::ClientWithMiddleware;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -12,7 +13,7 @@ use tracing::instrument;
 
 #[derive(Clone)]
 pub struct VatsimAuthClient {
-    http: reqwest::Client,
+    http: ClientWithMiddleware,
     settings: VatsimAuthentication,
 }
 
@@ -23,14 +24,14 @@ pub enum VatsimAuthError {
 
     #[error(transparent)]
     Request(#[from] reqwest::Error),
+
+    #[error(transparent)]
+    RequestMiddleware(#[from] reqwest_middleware::Error),
 }
 
 impl VatsimAuthClient {
-    pub fn new(settings: VatsimAuthentication) -> Self {
-        Self {
-            http: reqwest::Client::new(),
-            settings,
-        }
+    pub fn new(http: ClientWithMiddleware, settings: VatsimAuthentication) -> Self {
+        Self { http, settings }
     }
 
     #[instrument(skip_all)]

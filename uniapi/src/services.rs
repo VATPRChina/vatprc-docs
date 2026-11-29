@@ -1,3 +1,7 @@
+use std::time::Duration;
+
+use reqwest_middleware::{ClientBuilder, ClientWithMiddleware};
+use reqwest_tracing::{SpanBackendWithUrl, TracingMiddleware};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
@@ -10,6 +14,7 @@ use crate::modules::atc_application::service::AtcApplicationService;
 use crate::modules::atc_booking::service::AtcBookingService;
 use crate::modules::atc_position::dcl::DclAirports;
 use crate::modules::atc_position::service::AtcPositionService;
+use crate::modules::audit_log::service::AuditLogService;
 use crate::modules::controller::service::ControllerService;
 use crate::modules::event::service::{EventPositionLookup, EventService};
 use crate::modules::flight::service::FlightService;
@@ -23,32 +28,32 @@ use crate::modules::user::service::refresh_token::RefreshTokenService;
 use crate::modules::user::service::user::UserService;
 use crate::settings::Settings;
 
-use crate::modules::audit_log::service::AuditLogService;
-
+/// Fields are sorted on ascending order.
 #[derive(Clone)]
 pub struct Services {
-    db: PgPool,
     access_token: AccessTokenService,
-    refresh_token: RefreshTokenService,
+    atc_application: AtcApplicationService,
+    atc_booking: AtcBookingService,
+    atc_position: AtcPositionService,
+    audit_log: AuditLogService,
+    authentication: AuthenticationService,
+    controller: ControllerService,
+    db: PgPool,
+    dcl_airports: DclAirports,
     device_authorization: DeviceAuthorizationService,
-    image_storage: SmmsClient,
     #[allow(dead_code)]
     discourse: DiscourseClient,
     email: EmailClient,
-    moodle: MoodleClient,
-    authentication: AuthenticationService,
-    audit_log: AuditLogService,
-    atc_application: AtcApplicationService,
-    atc_booking: AtcBookingService,
-    dcl_airports: DclAirports,
-    atc_position: AtcPositionService,
     event: EventService,
     flight: FlightService,
+    http_client: ClientWithMiddleware,
+    image_storage: SmmsClient,
+    moodle: MoodleClient,
+    refresh_token: RefreshTokenService,
     sheet: SheetService,
-    training: TrainingService,
     training_application: TrainingApplicationService,
+    training: TrainingService,
     user: UserService,
-    controller: ControllerService,
 }
 
 impl axum::extract::FromRef<Services> for FlightService {
@@ -68,11 +73,13 @@ impl Services {
             &settings.navdata.preferred_routes_path,
         )
         .await?;
+        let http_client = Self::build_http_client()?;
         let audit_log = AuditLogService::new(db.clone());
-        let moodle = MoodleClient::new(settings.moodle.api_key.clone());
+        let moodle = MoodleClient::new(http_client.clone(), settings.moodle.api_key.clone());
         let user = UserService::new(db.clone(), moodle.clone(), audit_log.clone());
-        let compat_client = CompatClient::new(settings.utils.metar.endpoint.clone())
-            .with_online_data_url(settings.utils.vatsim_data_url.clone());
+        let compat_client =
+            CompatClient::new(http_client.clone(), settings.utils.metar.endpoint.clone())
+                .with_online_data_url(settings.utils.vatsim_data_url.clone());
         let atc_position = AtcPositionService::new(db.clone(), audit_log.clone());
         let controller = ControllerService::new(
             db.clone(),
@@ -91,7 +98,8 @@ impl Services {
             EventPositionLookup::new(db.clone()),
             &settings.vatsim_booking_sync,
         )?;
-        let dcl_airports = DclAirports::load(&settings.dcl.airports_url).await?;
+        let dcl_airports =
+            DclAirports::load(http_client.clone(), &settings.dcl.airports_url).await?;
         let event = EventService::new(
             db.clone(),
             audit_log.clone(),
@@ -115,6 +123,21 @@ impl Services {
             controller.clone(),
         );
 
+        let image_storage = SmmsClient::new(
+            http_client.clone(),
+            settings.storage.image.smms.base_url.clone(),
+            settings.storage.image.smms.secret_token.clone(),
+        );
+
+        let authentication =
+            AuthenticationService::new(http_client.clone(), settings.authentication.vatsim.clone());
+
+        let discourse = DiscourseClient::new(
+            http_client.clone(),
+            settings.discourse.endpoint.clone(),
+            settings.discourse.api_key.clone(),
+        );
+
         Ok(Self {
             controller,
             user,
@@ -132,18 +155,37 @@ impl Services {
             access_token,
             refresh_token,
             device_authorization,
-            image_storage: SmmsClient::new(
-                settings.storage.image.smms.base_url.clone(),
-                settings.storage.image.smms.secret_token.clone(),
-            ),
-            discourse: DiscourseClient::new(
-                settings.discourse.endpoint.clone(),
-                settings.discourse.api_key.clone(),
-            ),
+            image_storage,
+            discourse,
             email,
             moodle,
-            authentication: AuthenticationService::new(settings.authentication.vatsim.clone()),
+            authentication,
+            http_client,
         })
+    }
+
+    pub fn build_http_client() -> anyhow::Result<ClientWithMiddleware> {
+        use axum::http::{HeaderMap, HeaderValue};
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            reqwest::header::USER_AGENT,
+            HeaderValue::from_static(concat!(
+                env!("CARGO_PKG_NAME"),
+                "/",
+                env!("CARGO_PKG_VERSION")
+            )),
+        );
+
+        let raw_client = reqwest::Client::builder()
+            .default_headers(headers)
+            .timeout(Duration::from_secs(15))
+            .build()?;
+
+        let client = ClientBuilder::new(raw_client)
+            .with(TracingMiddleware::<SpanBackendWithUrl>::new())
+            .build();
+        Ok(client)
     }
 
     pub fn db(&self) -> &PgPool {
@@ -230,5 +272,9 @@ impl Services {
 
     pub fn controller(&self) -> &ControllerService {
         &self.controller
+    }
+
+    pub fn http_client(&self) -> &ClientWithMiddleware {
+        &self.http_client
     }
 }

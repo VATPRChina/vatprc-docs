@@ -1,5 +1,6 @@
 use chrono::Utc;
 use reqwest::multipart::{Form, Part};
+use reqwest_middleware::ClientWithMiddleware;
 use serde::Deserialize;
 use thiserror::Error;
 use ulid::Ulid;
@@ -9,14 +10,17 @@ use tracing::instrument;
 #[derive(Clone)]
 pub struct SmmsClient {
     base_url: String,
-    http: reqwest::Client,
+    http: ClientWithMiddleware,
     secret_token: String,
 }
 
 #[derive(Debug, Error)]
 pub enum SmmsError {
     #[error(transparent)]
-    Request(#[from] reqwest::Error),
+    RequestRaw(#[from] reqwest::Error),
+
+    #[error(transparent)]
+    Request(#[from] reqwest_middleware::Error),
 
     #[error("{0}")]
     Rejected(String),
@@ -26,10 +30,10 @@ pub enum SmmsError {
 }
 
 impl SmmsClient {
-    pub fn new(base_url: String, secret_token: String) -> Self {
+    pub fn new(http: ClientWithMiddleware, base_url: String, secret_token: String) -> Self {
         Self {
             base_url,
-            http: reqwest::Client::new(),
+            http,
             secret_token,
         }
     }
@@ -102,6 +106,8 @@ struct SmmsData {
 
 #[cfg(test)]
 mod tests {
+    use crate::services::Services;
+
     use super::*;
 
     #[test]
@@ -130,7 +136,11 @@ mod tests {
 
     #[tokio::test]
     async fn upload_image_fails_on_invalid_content_type() {
-        let client = SmmsClient::new(String::new(), "secret".to_string());
+        let client = SmmsClient::new(
+            Services::build_http_client().unwrap(),
+            String::new(),
+            "secret".to_string(),
+        );
 
         let error = client
             .upload_image(

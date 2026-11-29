@@ -1,15 +1,14 @@
 use std::collections::HashSet;
 use std::sync::Arc;
-use std::time::Duration;
+
+use reqwest_middleware::ClientWithMiddleware;
 
 #[derive(Debug, Clone)]
 pub struct DclAirports(Arc<HashSet<String>>);
 
 impl DclAirports {
-    pub async fn load(url: &str) -> Result<Self, DclAirportsError> {
-        let airports = reqwest::Client::builder()
-            .timeout(Duration::from_secs(10))
-            .build()?
+    pub async fn load(http: ClientWithMiddleware, url: &str) -> Result<Self, DclAirportsError> {
+        let airports = http
             .get(url)
             .send()
             .await?
@@ -45,6 +44,8 @@ impl DclAirports {
 pub enum DclAirportsError {
     #[error("failed to load DCL airport list: {0}")]
     Request(#[from] reqwest::Error),
+    #[error("failed to load DCL airport list: {0}")]
+    RequestMiddleware(#[from] reqwest_middleware::Error),
     #[error("DCL airport list must not be empty")]
     Empty,
     #[error("invalid DCL airport code: {0}")]

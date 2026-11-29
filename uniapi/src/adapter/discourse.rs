@@ -1,8 +1,8 @@
 #![allow(dead_code)]
 
 use reqwest::header::{HeaderMap, HeaderValue, USER_AGENT};
+use reqwest_middleware::ClientWithMiddleware;
 use serde::Deserialize;
-use std::time::Duration;
 use thiserror::Error;
 
 use tracing::instrument;
@@ -11,17 +11,19 @@ use tracing::instrument;
 pub struct DiscourseClient {
     endpoint: String,
     api_key: String,
-    http: reqwest::Client,
+    http: ClientWithMiddleware,
 }
 
 #[derive(Debug, Error)]
 pub enum DiscourseError {
     #[error(transparent)]
-    Request(#[from] reqwest::Error),
+    Request(#[from] reqwest_middleware::Error),
+    #[error(transparent)]
+    RequestRaw(#[from] reqwest::Error),
 }
 
 impl DiscourseClient {
-    pub fn new(endpoint: String, api_key: String) -> Self {
+    pub fn new(http: ClientWithMiddleware, endpoint: String, api_key: String) -> Self {
         let mut headers = HeaderMap::new();
         headers.insert(
             USER_AGENT,
@@ -31,11 +33,7 @@ impl DiscourseClient {
         Self {
             endpoint,
             api_key,
-            http: reqwest::Client::builder()
-                .default_headers(headers)
-                .timeout(Duration::from_secs(15))
-                .build()
-                .expect("discourse reqwest client should build"),
+            http,
         }
     }
 

@@ -1,11 +1,12 @@
 use chrono::{Datelike, TimeZone, Utc};
 use mini_moka::sync::Cache;
-use reqwest::header::{HeaderMap, HeaderValue, USER_AGENT};
+use reqwest_middleware::ClientWithMiddleware;
 use serde::Deserialize;
 use std::time::Duration;
 use thiserror::Error;
 
 use tracing::instrument;
+
 const VATSIM_DATA_URL: &str = "https://data.vatsim.net/v3/vatsim-data.json";
 const VATSIM_CORE_BASE_URL: &str = "https://api.vatsim.net/v2";
 const VATSIM_METAR_BASE_URL: &str = "https://metar.vatsim.net";
@@ -18,7 +19,7 @@ const OUTBOUND_HTTP_CACHE_TTL: Duration = Duration::from_secs(30);
 
 #[derive(Clone)]
 pub struct CompatClient {
-    http: reqwest::Client,
+    http: ClientWithMiddleware,
     metar_endpoint: String,
     online_data_url: String,
     cache: Cache<String, String>,
@@ -28,24 +29,18 @@ pub struct CompatClient {
 pub enum CompatClientError {
     #[error(transparent)]
     Request(#[from] reqwest::Error),
+
+    #[error(transparent)]
+    RequestMiddleware(#[from] reqwest_middleware::Error),
+
     #[error(transparent)]
     Json(#[from] serde_json::Error),
 }
 
 impl CompatClient {
-    pub fn new(metar_endpoint: String) -> Self {
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            USER_AGENT,
-            HeaderValue::from_static("vatprc-uniapi-rust/0.1"),
-        );
-
+    pub fn new(http: ClientWithMiddleware, metar_endpoint: String) -> Self {
         Self {
-            http: reqwest::Client::builder()
-                .default_headers(headers)
-                .timeout(Duration::from_secs(15))
-                .build()
-                .expect("compat reqwest client should build"),
+            http,
             metar_endpoint,
             online_data_url: VATSIM_DATA_URL.to_owned(),
             cache: Cache::builder()

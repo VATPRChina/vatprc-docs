@@ -1,29 +1,28 @@
 use ::futures::future::OptionFuture;
 use reqwest::StatusCode;
+use reqwest_middleware::ClientWithMiddleware;
 use serde::Deserialize;
 use thiserror::Error;
-
 use tracing::instrument;
 const MOODLE_ENDPOINT: &str = "https://moodle.vatprc.net/webservice/rest/server.php";
 
 #[derive(Clone)]
 pub struct MoodleClient {
     api_key: String,
-    http: reqwest::Client,
+    http: ClientWithMiddleware,
 }
 
 #[derive(Debug, Error)]
 pub enum MoodleError {
     #[error(transparent)]
-    Request(#[from] reqwest::Error),
+    Request(#[from] reqwest_middleware::Error),
+    #[error(transparent)]
+    RequestRaw(#[from] reqwest::Error),
 }
 
 impl MoodleClient {
-    pub fn new(api_key: String) -> Self {
-        Self {
-            api_key,
-            http: reqwest::Client::new(),
-        }
+    pub fn new(http: ClientWithMiddleware, api_key: String) -> Self {
+        Self { api_key, http }
     }
 
     #[instrument(skip(self), fields(cid = %cid))]
