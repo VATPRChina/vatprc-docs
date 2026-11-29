@@ -1,3 +1,5 @@
+use reqwest_middleware::ClientWithMiddleware;
+
 use crate::modules::user::repository::vatsim_auth::{
     VatsimAuthClient, VatsimAuthError, VatsimTokenResponse, VatsimUserResponse, generate_pkce,
 };
@@ -9,9 +11,9 @@ pub struct AuthenticationService {
 }
 
 impl AuthenticationService {
-    pub fn new(settings: VatsimAuthentication) -> Self {
+    pub fn new(http: ClientWithMiddleware, settings: VatsimAuthentication) -> Self {
         Self {
-            vatsim: VatsimAuthClient::new(settings),
+            vatsim: VatsimAuthClient::new(http, settings),
         }
     }
 
