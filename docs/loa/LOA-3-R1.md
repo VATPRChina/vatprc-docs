@@ -82,37 +82,95 @@ There are differences between Mainland China's flight levels and international f
 
 #### 7.1.1 Shanghai ACC
 
-to be edited
+- Position: ZSSS_CTR; Callsign: Shanghai Control
+- When Shanghai ACC South sector (ZSSS_S_CTR) is online, aircraft shall be handed off to this sector instead.
+- In the absence of ZSSS_CTR and ZSSS_S_CTR, the Shanghai FIR controller (ZSHA_CTR) shall be responsible for this sector.
+- The horizontal boundary of Shanghai ACC is shown in Figure 7.1
+- Handoffs to Shanghai ACC shall be made in the following order: ZSSS_S_CTR -> ZSSS_CTR -> ZSHA_CTR
+
+<img width="3840" height="3881" alt="SHANGHAIACC" src="https://github.com/user-attachments/assets/0001ca6e-4dd7-4115-b07f-c1e43a034c27" />
+
+Figure 7.1 Shanghai ACC
 
 #### 7.1.2 Xiamen ACC  
 
-to be edited
+- Position: ZSAM_CTR; Callsign: Xiamen Control
+- ZSAM_CTR shall be responsible for Shantou TMA when none of the Shantou TMA or Guangzhou ACC controllers are online.
+- In the absence of ZSAM_CTR, the Shanghai FIR controller (ZSHA_CTR) shall be responsible for this sector.
+- The vertical airspace constraints of Xiamen ACC in the area of DOTMI/LELIM and above Shantou TMA are S0450(F148)-S0780(F256).
+- Controllers shall use caution when transferring aircraft to Xiamen ACC to avoid transferring aircraft to the wrong controller.
+- The horizontal boundary of Xiamen ACC is shown in Figure 7.2
+- Handoffs to Xiamen ACC shall be made in the following order: ZSAM_CTR -> ZSHA_CTR
+
+<img width="3840" height="3881" alt="XIAMENACC" src="https://github.com/user-attachments/assets/56437977-e7b4-409c-b70e-c183bf808ef1" />
+
+Figure 7.2 Xiamen ACC  
 
 #### 7.1.3 Shantou TMA  
 
-to be edited
+- Position: ZGOW_APP; Callsign: Shantou Approach
+- In the absence of ZGOW_APP, the Guangzhou ACC controller shall be responsible for this sector.
+- The Xiamen ACC controller shall be responsible for Shantou TMA when none of the Shantou TMA or Guangzhou ACC controllers are online.
+- The horizontal boundary of Shantou TMA is shown in Figure 7.3
+- The vertical boundary of Shantou TMA is GND-S0450 (F148)
+- Handoffs to Shantou TMA shall be made in the following order: ZGOW_APP -> ZGGG_CTR -> ZGZU_CTR -> ZSAM_CTR -> ZSHA_CTR
+
+<img width="3840" height="4031" alt="SHANTOUTMA" src="https://github.com/user-attachments/assets/d6ace2e8-1cb9-46cf-80bd-e5e833f8802c" />
+
+Figure 7.3 Shantou TMA  
 
 #### 7.1.4 Xiamen TMA  
 
-to be edited
+- Position: ZSAM_APP; Callsign: Xiamen Approach
+- In the absence of ZSAM_APP, the Xiamen ACC controller shall be responsible for this sector.
+- The horizontal boundary of Xiamen TMA is shown in Figure 7.4
+- The vertical boundary of Xiamen TMA is GND-S0540 (F177)
+- Handoffs to Xiamen TMA shall be made in the following order: ZSAM_APP -> ZSAM_CTR
+
+<img width="3840" height="3366" alt="XIAMENTMA" src="https://github.com/user-attachments/assets/e8411f7f-d973-4dd9-93a2-fe1b6f31c059" />
+
+Figure 7.4 Xiamen TMA
 
 #### 7.1.5 Fuzhou TMA  
 
-to be edited
+- Position: ZSFZ_APP; Callsign: Fuzhou Approach
+- In the absence of ZSfz_APP, the Xiamen ACC controller shall be responsible for this sector.
+- The horizontal boundary of Fuzhou TMA is shown in Figure 7.5
+- The vertical boundary of Xiamen TMA is GND-S0600 (F217)
+- Handoffs to Fuzhou TMA shall be made in the following order: ZSFZ_APP -> ZSAM_CTR
+
+<img width="3840" height="3597" alt="FUZHOUTMA" src="https://github.com/user-attachments/assets/faccee8e-1012-447e-bd1b-dd638b99f1a0" />
+
+Figure 7.5 Fuzhou TMA 
 
 #### 7.2 Taipei ATC  
 
 #### 7.2.1 Taipei ACC  
 
-to be edited
+- Position: RCTP_CTR; Callsign: Taipei Control
+- The horizontal boundary of Taipei ACC is shown in Figure 7.6
+
+<img width="3840" height="3881" alt="SHANGHAIACC" src="https://github.com/user-attachments/assets/64e66551-01e3-487b-87fd-4e63012c1ce9" />
+
+Figure 7.6 Taipei ACC
 
 #### 7.2.2 Matsu APP  
 
-to be edited
+- Position: RCTP_APP; Callsign: Taipei Approach
+- The horizontal boundary of Taipei ACC is shown in Figure 7.7
+
+<img width="3840" height="3886" alt="MATSUTMA" src="https://github.com/user-attachments/assets/a37d7f04-a5e4-47b0-8e43-6522ca80fa08" />
+
+Figure 7.7 Matsu APP
 
 #### 7.2.3 Kinmen APP  
 
-to be edited
+- Position: RCKH_CTR; Callsign: KAOHSIUNG APPROACH
+- The horizontal boundary of Taipei ACC is shown in Figure 7.8
+  
+<img width="3840" height="3337" alt="KINMENTMA" src="https://github.com/user-attachments/assets/8da0a9da-c3da-4bef-9155-fea0c68833a3" />
+
+Figure 7.8 Kinmen APP
 
 ## 8. Routing Requirements
 
