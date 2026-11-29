@@ -84,7 +84,7 @@ export const getRouter = () => {
     },
   });
 
-  if (!router.isServer && !import.meta.dev) {
+  if (!router.isServer && import.meta.env.PROD) {
     import("@sentry/tanstackstart-react")
       .then((Sentry) => {
         Sentry.init({

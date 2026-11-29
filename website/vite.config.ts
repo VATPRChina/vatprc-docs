@@ -22,11 +22,12 @@ export default defineConfig(({ command, mode }) => ({
     babel({
       presets: [linguiTransformerBabelPreset()],
     }),
-    sentryVitePlugin({
-      org: "xfoxfu",
-      project: "vatprc-homepage",
-      telemetry: false,
-    }),
+    command === "build" &&
+      sentryVitePlugin({
+        org: "xfoxfu",
+        project: "vatprc-homepage",
+        telemetry: false,
+      }),
   ],
   build: { sourcemap: true },
   resolve: { tsconfigPaths: true },

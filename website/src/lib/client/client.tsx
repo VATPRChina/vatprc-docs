@@ -62,17 +62,19 @@ const throwMiddleware: Middleware = {
     });
     error.name = body.title ?? "ServerError";
     console.error("Unexpected error", error);
-    void import("@sentry/tanstackstart-react")
-      .then(({ captureException }) =>
-        captureException(error, {
-          extra: {
-            problem: body,
-            status,
-            url: response.url,
-          },
-        }),
-      )
-      .catch((sentryError) => console.error("Failed to report API error to Sentry", sentryError));
+    if (import.meta.env.PROD) {
+      void import("@sentry/tanstackstart-react")
+        .then(({ captureException }) =>
+          captureException(error, {
+            extra: {
+              problem: body,
+              status,
+              url: response.url,
+            },
+          }),
+        )
+        .catch((sentryError) => console.error("Failed to report API error to Sentry", sentryError));
+    }
     notifications.show({
       title: body.title ?? response.statusText,
       message: body.detail,
