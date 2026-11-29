@@ -380,25 +380,15 @@ A、B 类航空器高度 300m，C、D 类航空器高度 500-600m。
 
 #### 4.1.7 与对进近管制区提供雷达管制服务的席位的移交
 
-##### **北向运行**
-
 | 优先级 | 席位        | 频率    | 离场方向                 |
 | :----- | :---------- | :------ | :----------------------- |
 | 1      | ZGGG_APP    | 126.550 | 全部                     |
-| 2      | ZGGG_S1_CTR | 125.350 | BOVMA、LMN、VIBOS、SAREX |
-| 2      | ZGGG_W_CTR  | 133.525 | MIKIP、AGVIL             |
-| 3      | ZGGG_S_CTR  | 124.450 | BOVMA、LMN、VIBOS、SAREX |
-| 4      | ZGGG_CTR    | 133.525 | MIKIP、AGVIL             |
-| 4      | ZGGG_CTR    | 124.450 | BOVMA、LMN、VIBOS、SAREX |
-
-##### **南向运行**
-
-| 优先级 | 席位        | 频率    | 离场方向 |
-| :----- | :---------- | :------ | :------- |
-| 1      | ZGGG_APP    | 126.550 | 全部     |
-| 2      | ZGGG_S1_CTR | 125.350 | 全部     |
-| 3      | ZGGG_S_CTR  | 124.450 | 全部     |
-| 4      | ZGGG_CTR    | 124.450 | 全部     |
+| 2      | ZGGG_E_CTR | 133.475 | 全部 |
+| 3      | ZGGG_W_CTR  | 133.525 | 全部             |
+| 4      | ZGGG_S_CTR  | 124.450 | 全部 |
+| 5      | ZGGG_CTR    | 133.525 | MIKIP、AGVIL             |
+| 5      | ZGGG_CTR    | 133.475 | BOVMA、LMN |
+| 5      | ZGGG_CTR    | 124.450 | VIBOS、SAREX |
 
 ### 4.2 地面
 
