@@ -301,7 +301,8 @@ mod tests {
 
     #[tokio::test]
     async fn navdata_service_initializes_without_a_fir_table() {
-        let path = std::env::temp_dir().join(format!("vatprc-no-firs-{}.db", ulid::Ulid::new()));
+        let path =
+            std::env::temp_dir().join(format!("vatprc-no-firs-{}.db", ulid::Ulid::generate()));
         let db = SqlitePool::connect_with(
             sqlx::sqlite::SqliteConnectOptions::new()
                 .filename(&path)

@@ -29,7 +29,8 @@ INSERT INTO Routes VALUES
 
 #[tokio::test]
 async fn airport_pair_routes_match_only_the_mainland_coverage_in_both_directions() {
-    let directory = std::env::temp_dir().join(format!("preferred-route-{}", ulid::Ulid::new()));
+    let directory =
+        std::env::temp_dir().join(format!("preferred-route-{}", ulid::Ulid::generate()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("navdata.db");
     let db = SqlitePool::connect_with(
@@ -121,7 +122,8 @@ async fn airport_pair_routes_match_only_the_mainland_coverage_in_both_directions
 
 #[tokio::test]
 async fn border_definitions_are_used_when_the_airport_pair_has_no_definitions() {
-    let directory = std::env::temp_dir().join(format!("border-fallback-{}", ulid::Ulid::new()));
+    let directory =
+        std::env::temp_dir().join(format!("border-fallback-{}", ulid::Ulid::generate()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("navdata.db");
     let db = SqlitePool::connect_with(
@@ -172,7 +174,8 @@ async fn airport_pair_definitions_reject_a_matching_border_route_via_abbey() {
         Flight, ValidationProblem, ValidatorIdentifier, ValidatorStatus,
     };
 
-    let directory = std::env::temp_dir().join(format!("preferred-priority-{}", ulid::Ulid::new()));
+    let directory =
+        std::env::temp_dir().join(format!("preferred-priority-{}", ulid::Ulid::generate()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("navdata.db");
     let db = SqlitePool::connect_with(
@@ -343,7 +346,7 @@ async fn hong_kong_preferred_routes_validate_only_their_segment_coverage() {
         Flight, ValidationField, ValidatorIdentifier, ValidatorStatus,
     };
 
-    let directory = std::env::temp_dir().join(format!("hk-preferred-{}", ulid::Ulid::new()));
+    let directory = std::env::temp_dir().join(format!("hk-preferred-{}", ulid::Ulid::generate()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("navdata.db");
     let db = SqlitePool::connect_with(
@@ -538,7 +541,8 @@ async fn hong_kong_retrieves_departure_definition_and_rejects_a_direct_shortcut(
         Flight, ValidationField, ValidationProblem, ValidatorIdentifier, ValidatorStatus,
     };
 
-    let directory = std::env::temp_dir().join(format!("hk-zggg-definition-{}", ulid::Ulid::new()));
+    let directory =
+        std::env::temp_dir().join(format!("hk-zggg-definition-{}", ulid::Ulid::generate()));
     std::fs::create_dir(&directory).unwrap();
     let path = directory.join("navdata.db");
     let db = SqlitePool::connect_with(

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
-use sea_query::{Expr, Iden, OnConflict, Order, PostgresQueryBuilder, Query};
-use sea_query_binder::SqlxBinder;
+use sea_query::{Expr, ExprTrait, Iden, OnConflict, Order, PostgresQueryBuilder, Query};
+use sea_query_sqlx::{SqlxBinder, SqlxValues};
 use serde::Serialize;
 use sqlx::FromRow;
 use ulid::Ulid;
@@ -37,6 +37,14 @@ pub struct UserRecord {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub roles: Vec<String>,
+}
+
+fn query_user_records(
+    statement: impl SqlxBinder,
+) -> sqlx::query::QueryAs<'static, sqlx::Postgres, UserRecord, SqlxValues> {
+    // SeaQuery generates the SQL and supplies the bound values separately.
+    let (sql, values) = statement.build_sqlx(PostgresQueryBuilder);
+    sqlx::query_as_with(sqlx::AssertSqlSafe(sql), values)
 }
 
 pub(crate) trait UserRepository<'executor> {
@@ -87,11 +95,7 @@ where
             .from(User::Table)
             .and_where(Expr::col(User::Id).eq(id))
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_optional(self)
-            .await
+        query_user_records(query).fetch_optional(self).await
     }
 
     async fn get_user_details_bulk(
@@ -103,11 +107,7 @@ where
             .from(User::Table)
             .and_where(Expr::col(User::Id).is_in(ids))
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_all(self)
-            .await
+        query_user_records(query).fetch_all(self).await
     }
 
     async fn find_user_detail_by_id_for_update(
@@ -120,11 +120,7 @@ where
             .and_where(Expr::col(User::Id).eq(id))
             .lock_exclusive()
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_optional(self)
-            .await
+        query_user_records(query).fetch_optional(self).await
     }
 
     async fn list_user_details_ordered_by_cid(self) -> Result<Vec<UserRecord>, sqlx::Error> {
@@ -133,11 +129,7 @@ where
             .from(User::Table)
             .order_by(User::Cid, Order::Asc)
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_all(self)
-            .await
+        query_user_records(query).fetch_all(self).await
     }
 
     async fn upsert_user_assumed_user(
@@ -172,11 +164,7 @@ where
             )
             .returning(Query::returning().columns(USER_COLUMNS))
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_one(self)
-            .await
+        query_user_records(query).fetch_one(self).await
     }
 
     async fn set_user_roles(
@@ -191,11 +179,7 @@ where
             .and_where(Expr::col(User::Id).eq(id))
             .returning(Query::returning().columns(USER_COLUMNS))
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_optional(self)
-            .await
+        query_user_records(query).fetch_optional(self).await
     }
 
     async fn upsert_user_login(
@@ -214,7 +198,7 @@ where
                 User::Roles,
             ])
             .values_panic([
-                Uuid::from(Ulid::new()).into(),
+                Uuid::from(Ulid::generate()).into(),
                 cid.into(),
                 full_name.into(),
                 email.into(),
@@ -228,10 +212,6 @@ where
             )
             .returning(Query::returning().columns(USER_COLUMNS))
             .to_owned();
-        let (sql, values) = query.build_sqlx(PostgresQueryBuilder);
-
-        sqlx::query_as_with::<_, UserRecord, _>(&sql, values)
-            .fetch_one(self)
-            .await
+        query_user_records(query).fetch_one(self).await
     }
 }

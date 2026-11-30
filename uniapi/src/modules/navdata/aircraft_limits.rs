@@ -183,7 +183,8 @@ ZDDD 0 - 4C ?B738 -",
 
     #[test]
     fn missing_files_leave_limits_unavailable() {
-        let data = AircraftLimits::load(&std::env::temp_dir().join(ulid::Ulid::new().to_string()));
+        let data =
+            AircraftLimits::load(&std::env::temp_dir().join(ulid::Ulid::generate().to_string()));
         assert!(data.wingspan("B738").is_none());
         assert!(data.airport("ZBAA").is_none());
     }

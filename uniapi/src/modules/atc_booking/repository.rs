@@ -4,7 +4,10 @@ use uuid::Uuid;
 
 use super::model::{AtcBooking, AtcBookingSave, EventAtcBooking};
 
-const SELECT: &str = r#"
+macro_rules! select_sql {
+    ($clause:literal) => {
+        concat!(
+            r#"
     SELECT atc_booking.id,
            atc_booking.user_id,
            atc_booking.callsign,
@@ -15,7 +18,11 @@ const SELECT: &str = r#"
            atc_booking.updated_at,
            atc_booking.deleted_at
     FROM public.atc_booking
-"#;
+"#,
+            $clause
+        )
+    };
+}
 
 pub(crate) trait AtcBookingRepository<'executor> {
     async fn delete_linked_booking(self, id: Uuid) -> Result<(), sqlx::Error>;
@@ -109,8 +116,8 @@ where
     }
 
     async fn find_vatsim_booking(self, id: Uuid) -> Result<Option<AtcBooking>, sqlx::Error> {
-        sqlx::query_as::<_, AtcBooking>(&format!(
-            "{SELECT} WHERE id = $1 AND deleted_at IS NULL AND end_at > statement_timestamp()"
+        sqlx::query_as::<_, AtcBooking>(select_sql!(
+            " WHERE id = $1 AND deleted_at IS NULL AND end_at > statement_timestamp()"
         ))
         .bind(id)
         .fetch_optional(self)
@@ -118,8 +125,8 @@ where
     }
 
     async fn list_upcoming_atc_bookings(self) -> Result<Vec<AtcBooking>, sqlx::Error> {
-        sqlx::query_as::<_, AtcBooking>(&format!(
-            "{SELECT} WHERE atc_booking.deleted_at IS NULL AND atc_booking.end_at > now() ORDER BY atc_booking.start_at, atc_booking.callsign"
+        sqlx::query_as::<_, AtcBooking>(select_sql!(
+            " WHERE atc_booking.deleted_at IS NULL AND atc_booking.end_at > now() ORDER BY atc_booking.start_at, atc_booking.callsign"
         ))
         .fetch_all(self)
         .await
@@ -129,8 +136,8 @@ where
         self,
         user_id: Uuid,
     ) -> Result<Vec<AtcBooking>, sqlx::Error> {
-        sqlx::query_as::<_, AtcBooking>(&format!(
-            "{SELECT} WHERE atc_booking.user_id = $1 AND atc_booking.deleted_at IS NULL AND atc_booking.end_at > now() ORDER BY atc_booking.start_at, atc_booking.callsign"
+        sqlx::query_as::<_, AtcBooking>(select_sql!(
+            " WHERE atc_booking.user_id = $1 AND atc_booking.deleted_at IS NULL AND atc_booking.end_at > now() ORDER BY atc_booking.start_at, atc_booking.callsign"
         ))
         .bind(user_id)
         .fetch_all(self)
@@ -141,8 +148,8 @@ where
         self,
         id: Uuid,
     ) -> Result<Option<AtcBooking>, sqlx::Error> {
-        sqlx::query_as::<_, AtcBooking>(&format!(
-            "{SELECT} WHERE atc_booking.id = $1 AND atc_booking.deleted_at IS NULL FOR UPDATE OF atc_booking"
+        sqlx::query_as::<_, AtcBooking>(select_sql!(
+            " WHERE atc_booking.id = $1 AND atc_booking.deleted_at IS NULL FOR UPDATE OF atc_booking"
         ))
         .bind(id)
         .fetch_optional(self)
@@ -159,7 +166,7 @@ where
             repository = "atc_booking",
             "modifying data"
         );
-        let id = Uuid::from(Ulid::new());
+        let id = Uuid::from(Ulid::generate());
         let now = Utc::now();
         sqlx::query_as::<_, AtcBooking>(
             r#"

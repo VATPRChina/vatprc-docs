@@ -149,12 +149,13 @@ pub async fn procedure_legs(
     column: &'static str,
     value: &str,
 ) -> Result<Vec<ProcedureLegRecord>, sqlx::Error> {
-    sqlx::query_as(&format!(
+    // The table and column are static schema identifiers. The lookup value is bound below.
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT airport_identifier, procedure_identifier, route_type,
                     transition_identifier, seqno, path_termination, waypoint_identifier
              FROM {table} WHERE {column} = $1
              ORDER BY airport_identifier, procedure_identifier, seqno",
-    ))
+    )))
     .bind(value)
     .fetch_all(db)
     .await

@@ -4,13 +4,13 @@ use uuid::Uuid;
 
 use crate::modules::event::model::{EventAtcPosition, EventAtcPositionSave};
 
-fn position_select_sql(where_clause: &str) -> String {
-    position_select_sql_from("public.event_atc_position", where_clause)
-}
-
-fn position_select_sql_from(source: &str, where_clause: &str) -> String {
-    format!(
-        r#"
+macro_rules! position_select_sql {
+    ($clause:literal $(,)?) => {
+        position_select_sql!("public.event_atc_position", $clause)
+    };
+    ($source:literal, $clause:literal $(,)?) => {
+        concat!(
+            r#"
         SELECT event_atc_position.id,
                event_atc_position.event_id,
                event_atc_position.callsign,
@@ -20,12 +20,14 @@ fn position_select_sql_from(source: &str, where_clause: &str) -> String {
                event_atc_position.position_kind_id,
                event_atc_position.minimum_controller_state,
                event_atc_position_booking.atc_booking_id AS booking_id
-        FROM {source}
+        FROM "#,
+            $source,
+            r#"
         LEFT JOIN public.event_atc_position_booking
-            ON event_atc_position_booking.event_atc_position_id = event_atc_position.id
-        {where_clause}
-        "#
-    )
+            ON event_atc_position_booking.event_atc_position_id = event_atc_position.id "#,
+            $clause
+        )
+    };
 }
 
 pub(crate) trait EventAtcPositionRepository<'executor> {
@@ -85,7 +87,7 @@ where
         self,
         event_id: Uuid,
     ) -> Result<Vec<EventAtcPosition>, sqlx::Error> {
-        sqlx::query_as::<_, EventAtcPosition>(&position_select_sql(
+        sqlx::query_as::<_, EventAtcPosition>(position_select_sql!(
             r#"
         WHERE event_atc_position.event_id = $1
         "#,
@@ -99,7 +101,7 @@ where
         self,
         booking_ids: &[Uuid],
     ) -> Result<Vec<EventAtcPosition>, sqlx::Error> {
-        sqlx::query_as::<_, EventAtcPosition>(&position_select_sql(
+        sqlx::query_as::<_, EventAtcPosition>(position_select_sql!(
             "WHERE event_atc_position_booking.atc_booking_id = ANY($1)",
         ))
         .bind(booking_ids)
@@ -112,21 +114,20 @@ where
         position_id: Uuid,
         for_update: bool,
     ) -> Result<Option<EventAtcPosition>, sqlx::Error> {
-        let lock_clause = if for_update {
-            "FOR UPDATE OF event_atc_position"
+        let query = if for_update {
+            position_select_sql!(
+                "WHERE event_atc_position.event_id = $1 AND event_atc_position.id = $2 FOR UPDATE OF event_atc_position"
+            )
         } else {
-            ""
+            position_select_sql!(
+                "WHERE event_atc_position.event_id = $1 AND event_atc_position.id = $2"
+            )
         };
-        sqlx::query_as::<_, EventAtcPosition>(&position_select_sql(&format!(
-            r#"
-        WHERE event_atc_position.event_id = $1 AND event_atc_position.id = $2
-        {lock_clause}
-        "#
-        )))
-        .bind(event_id)
-        .bind(position_id)
-        .fetch_optional(self)
-        .await
+        sqlx::query_as::<_, EventAtcPosition>(query)
+            .bind(event_id)
+            .bind(position_id)
+            .fetch_optional(self)
+            .await
     }
     async fn create_event_atc_position(
         self,
@@ -139,8 +140,9 @@ where
             "modifying data"
         );
 
-        let id = Uuid::from(Ulid::new());
-        let query = r#"
+        let id = Uuid::from(Ulid::generate());
+        let query = concat!(
+            r#"
         WITH inserted_position AS (
             INSERT INTO public.event_atc_position (
                 id, event_id, callsign, start_at, end_at, remarks,
@@ -149,13 +151,13 @@ where
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             RETURNING *
         )
-        "#
-        .to_string()
-            + &position_select_sql_from(
+        "#,
+            position_select_sql!(
                 "inserted_position AS event_atc_position",
                 "WHERE event_atc_position.id = $1",
-            );
-        sqlx::query_as::<_, EventAtcPosition>(&query)
+            )
+        );
+        sqlx::query_as::<_, EventAtcPosition>(query)
             .bind(id)
             .bind(event_id)
             .bind(position.callsign)
@@ -179,7 +181,8 @@ where
             "modifying data"
         );
 
-        let query = r#"
+        let query = concat!(
+            r#"
         WITH updated_position AS (
             UPDATE public.event_atc_position
             SET callsign = $3,
@@ -191,13 +194,13 @@ where
             WHERE event_id = $1 AND id = $2
             RETURNING *
         )
-        "#
-        .to_string()
-            + &position_select_sql_from(
+        "#,
+            position_select_sql!(
                 "updated_position AS event_atc_position",
                 "WHERE event_atc_position.id = $2",
-            );
-        sqlx::query_as::<_, EventAtcPosition>(&query)
+            )
+        );
+        sqlx::query_as::<_, EventAtcPosition>(query)
             .bind(event_id)
             .bind(position_id)
             .bind(position.callsign)

@@ -73,7 +73,7 @@ impl SmmsClient {
 fn normalize_file_name(file_name: Option<String>) -> String {
     match file_name {
         Some(file_name) if file_name.chars().all(char::is_alphanumeric) => file_name,
-        _ => Ulid::new().to_string(),
+        _ => Ulid::generate().to_string(),
     }
 }
 

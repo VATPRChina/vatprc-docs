@@ -32,8 +32,8 @@ impl RefreshTokenTransaction for sqlx::Transaction<'_, sqlx::Postgres> {
             "modifying data"
         );
 
-        let token = Ulid::new();
-        let code = create_code.then(Ulid::new);
+        let token = Ulid::generate();
+        let code = create_code.then(Ulid::generate);
 
         sqlx::query(
             r#"

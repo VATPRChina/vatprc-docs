@@ -17,19 +17,20 @@ struct AtcApplicationRecord {
     pub status: String,
 }
 
-fn application_select_sql(where_clause: &str) -> String {
-    format!(
-        r#"
+macro_rules! application_select_sql {
+    ($clause:literal $(,)?) => {
+        concat!(
+            r#"
         SELECT atc_application.id,
                atc_application.user_id,
                atc_application.application_filing_id,
                atc_application.review_filing_id,
                atc_application.applied_at,
                atc_application.status
-        FROM public.atc_application
-        {where_clause}
-        "#
-    )
+        FROM public.atc_application "#,
+            $clause
+        )
+    };
 }
 
 pub trait AtcApplicationRepository<'executor> {
@@ -70,7 +71,7 @@ where
     E: sqlx::Executor<'executor, Database = sqlx::Postgres>,
 {
     async fn list_atc_application(self) -> Result<Vec<AtcApplication>, sqlx::Error> {
-        sqlx::query_as::<_, AtcApplicationRecord>(&application_select_sql(
+        sqlx::query_as::<_, AtcApplicationRecord>(application_select_sql!(
             r#"
         ORDER BY atc_application.applied_at DESC
         "#,
@@ -87,7 +88,7 @@ where
         self,
         id: Uuid,
     ) -> Result<Option<AtcApplication>, sqlx::Error> {
-        sqlx::query_as::<_, AtcApplicationRecord>(&application_select_sql(
+        sqlx::query_as::<_, AtcApplicationRecord>(application_select_sql!(
             r#"
         WHERE atc_application.id = $1
         "#,
@@ -103,7 +104,7 @@ where
         self,
         id: Uuid,
     ) -> Result<Option<AtcApplication>, sqlx::Error> {
-        sqlx::query_as::<_, AtcApplicationRecord>(&application_select_sql(
+        sqlx::query_as::<_, AtcApplicationRecord>(application_select_sql!(
             r#"
         WHERE atc_application.id = $1
         FOR UPDATE OF atc_application
@@ -139,7 +140,7 @@ where
             "modifying data"
         );
 
-        let id = Uuid::from(Ulid::new());
+        let id = Uuid::from(Ulid::generate());
         AtcApplication::try_from(
             sqlx::query_as::<_, AtcApplicationRecord>(
                 r#"

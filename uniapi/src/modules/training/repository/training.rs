@@ -4,13 +4,13 @@ use uuid::Uuid;
 
 use crate::modules::training::model::{Training, TrainingSave};
 
-fn training_select_sql(where_clause: &str) -> String {
-    training_select_sql_from("public.training", where_clause)
-}
-
-fn training_select_sql_from(source: &str, where_clause: &str) -> String {
-    format!(
-        r#"
+macro_rules! training_select_sql {
+    ($clause:literal $(,)?) => {
+        training_select_sql!("public.training", $clause)
+    };
+    ($source:literal, $clause:literal $(,)?) => {
+        concat!(
+            r#"
         SELECT training.id,
                training.name,
                training.trainer_id,
@@ -22,10 +22,12 @@ fn training_select_sql_from(source: &str, where_clause: &str) -> String {
                training.deleted_at,
                training.record_sheet_filing_id,
                training.self_reflection_sheet_filing_id
-        FROM {source}
-        {where_clause}
-        "#
-    )
+        FROM "#,
+            $source,
+            " ",
+            $clause
+        )
+    };
 }
 
 pub(crate) trait TrainingRepository<'executor> {
@@ -79,7 +81,7 @@ where
         current_user_id: Uuid,
         is_admin: bool,
     ) -> Result<Vec<Training>, sqlx::Error> {
-        sqlx::query_as::<_, Training>(&training_select_sql(
+        sqlx::query_as::<_, Training>(training_select_sql!(
             r#"
         WHERE training.deleted_at IS NULL
           AND training.record_sheet_filing_id IS NULL
@@ -97,7 +99,7 @@ where
         current_user_id: Uuid,
         is_admin: bool,
     ) -> Result<Vec<Training>, sqlx::Error> {
-        sqlx::query_as::<_, Training>(&training_select_sql(
+        sqlx::query_as::<_, Training>(training_select_sql!(
             r#"
         WHERE (training.record_sheet_filing_id IS NOT NULL OR training.deleted_at IS NOT NULL)
           AND ($1 OR training.trainer_id = $2 OR training.trainee_id = $2)
@@ -110,7 +112,7 @@ where
         .await
     }
     async fn list_training_by_user(self, user_id: Uuid) -> Result<Vec<Training>, sqlx::Error> {
-        sqlx::query_as::<_, Training>(&training_select_sql(
+        sqlx::query_as::<_, Training>(training_select_sql!(
             r#"
         WHERE training.trainer_id = $1 OR training.trainee_id = $1
         ORDER BY training.created_at DESC
@@ -121,7 +123,7 @@ where
         .await
     }
     async fn find_training_by_id(self, id: Uuid) -> Result<Option<Training>, sqlx::Error> {
-        sqlx::query_as::<_, Training>(&training_select_sql(
+        sqlx::query_as::<_, Training>(training_select_sql!(
             r#"
         WHERE training.id = $1
         "#,
@@ -131,7 +133,7 @@ where
         .await
     }
     async fn lock_training_by_id(self, id: Uuid) -> Result<Option<Training>, sqlx::Error> {
-        sqlx::query_as::<_, Training>(&training_select_sql("WHERE training.id = $1 FOR UPDATE"))
+        sqlx::query_as::<_, Training>(training_select_sql!("WHERE training.id = $1 FOR UPDATE"))
             .bind(id)
             .fetch_optional(self)
             .await
@@ -143,9 +145,9 @@ where
             "modifying data"
         );
 
-        let id = Uuid::from(Ulid::new());
+        let id = Uuid::from(Ulid::generate());
         let now = Utc::now();
-        let query = format!(
+        let query = concat!(
             r#"
         WITH inserted AS (
           INSERT INTO public.training (
@@ -154,11 +156,10 @@ where
           VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
           RETURNING *
         )
-        {}
         "#,
-            training_select_sql_from("inserted AS training", "WHERE training.id = $1"),
+            training_select_sql!("inserted AS training", "WHERE training.id = $1"),
         );
-        sqlx::query_as::<_, Training>(&query)
+        sqlx::query_as::<_, Training>(query)
             .bind(id)
             .bind(training.name)
             .bind(training.trainer_id)
@@ -180,7 +181,7 @@ where
             "modifying data"
         );
 
-        let query = format!(
+        let query = concat!(
             r#"
         WITH updated AS (
           UPDATE public.training
@@ -188,11 +189,10 @@ where
           WHERE id = $1
           RETURNING *
         )
-        {}
         "#,
-            training_select_sql_from("updated AS training", "WHERE training.id = $1"),
+            training_select_sql!("updated AS training", "WHERE training.id = $1"),
         );
-        sqlx::query_as::<_, Training>(&query)
+        sqlx::query_as::<_, Training>(query)
             .bind(id)
             .bind(training.name)
             .bind(training.start_at)
@@ -212,7 +212,7 @@ where
             "modifying data"
         );
 
-        let query = format!(
+        let query = concat!(
             r#"
         WITH updated AS (
           UPDATE public.training
@@ -220,11 +220,10 @@ where
           WHERE id = $1
           RETURNING *
         )
-        {}
         "#,
-            training_select_sql_from("updated AS training", "WHERE training.id = $1"),
+            training_select_sql!("updated AS training", "WHERE training.id = $1"),
         );
-        sqlx::query_as::<_, Training>(&query)
+        sqlx::query_as::<_, Training>(query)
             .bind(id)
             .bind(filing_id)
             .bind(Utc::now())
@@ -242,7 +241,7 @@ where
             "modifying data"
         );
 
-        let query = format!(
+        let query = concat!(
             r#"
         WITH updated AS (
           UPDATE public.training
@@ -250,11 +249,10 @@ where
           WHERE id = $1
           RETURNING *
         )
-        {}
         "#,
-            training_select_sql_from("updated AS training", "WHERE training.id = $1"),
+            training_select_sql!("updated AS training", "WHERE training.id = $1"),
         );
-        sqlx::query_as::<_, Training>(&query)
+        sqlx::query_as::<_, Training>(query)
             .bind(id)
             .bind(filing_id)
             .bind(Utc::now())

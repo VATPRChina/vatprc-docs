@@ -4,11 +4,18 @@ use chrono::Utc;
 
 use super::model::{AtcPosition, AtcPositionSave};
 
-const SELECT: &str = r#"
+macro_rules! select_sql {
+    ($clause:literal) => {
+        concat!(
+            r#"
     SELECT category, callsign, is_tier_2, callsign_zh, callsign_en,
            frequency_khz, cpdlc_code, remarks, created_at, updated_at
     FROM public.atc_position
-"#;
+"#,
+            $clause
+        )
+    };
+}
 
 pub(crate) trait AtcPositionRepository<'executor> {
     async fn list_atc_positions(self) -> Result<Vec<AtcPosition>, sqlx::Error>;
@@ -35,8 +42,8 @@ where
     E: sqlx::Executor<'executor, Database = sqlx::Postgres>,
 {
     async fn list_atc_positions(self) -> Result<Vec<AtcPosition>, sqlx::Error> {
-        sqlx::query_as::<_, AtcPosition>(&format!(
-            r#"{SELECT}
+        sqlx::query_as::<_, AtcPosition>(select_sql!(
+            r#"
             ORDER BY CASE
                 WHEN callsign ~ '_CTR$' THEN 0
                 WHEN callsign ~ '_APP$' THEN 1
@@ -66,7 +73,7 @@ where
     }
 
     async fn find_atc_position(self, callsign: &str) -> Result<Option<AtcPosition>, sqlx::Error> {
-        sqlx::query_as::<_, AtcPosition>(&format!("{SELECT} WHERE callsign = $1"))
+        sqlx::query_as::<_, AtcPosition>(select_sql!(" WHERE callsign = $1"))
             .bind(callsign)
             .fetch_optional(self)
             .await
@@ -76,7 +83,7 @@ where
         self,
         callsign: &str,
     ) -> Result<Option<AtcPosition>, sqlx::Error> {
-        sqlx::query_as::<_, AtcPosition>(&format!("{SELECT} WHERE callsign = $1 FOR UPDATE"))
+        sqlx::query_as::<_, AtcPosition>(select_sql!(" WHERE callsign = $1 FOR UPDATE"))
             .bind(callsign)
             .fetch_optional(self)
             .await
