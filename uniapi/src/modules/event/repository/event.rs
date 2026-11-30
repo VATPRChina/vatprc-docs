@@ -122,7 +122,7 @@ where
                   community_link, vatsim_link, description
         "#,
         )
-        .bind(Uuid::from(Ulid::new()))
+        .bind(Uuid::from(Ulid::generate()))
         .bind(event.title)
         .bind(event.title_en)
         .bind(event.start_at)

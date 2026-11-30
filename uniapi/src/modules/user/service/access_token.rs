@@ -122,7 +122,7 @@ impl AccessTokenService {
     ) -> Result<IssuedAccessToken, AccessTokenServiceError> {
         self.issue_token(
             client_id.to_string(),
-            Ulid::new().to_string(),
+            Ulid::generate().to_string(),
             client_id.to_string(),
             None,
         )
@@ -221,7 +221,7 @@ impl AccessTokenService {
             &TokenClaims {
                 sub: subject,
                 iat: now.timestamp(),
-                jti: Ulid::new().to_string(),
+                jti: Ulid::generate().to_string(),
                 scope: scope.clone(),
                 sid: session_id,
                 client_id,

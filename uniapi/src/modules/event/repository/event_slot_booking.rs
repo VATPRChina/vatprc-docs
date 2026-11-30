@@ -128,7 +128,7 @@ where
             "modifying data"
         );
 
-        let id = Uuid::from(Ulid::new());
+        let id = Uuid::from(Ulid::generate());
         sqlx::query(
             r#"
         INSERT INTO public.event_booking (id, user_id, event_slot_id)

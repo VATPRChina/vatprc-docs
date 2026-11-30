@@ -88,7 +88,7 @@ impl TrainingApplicationSlotTransactionRepository for sqlx::Transaction<'_, sqlx
             VALUES ($1, $2, $3, $4)
             "#,
             )
-            .bind(Uuid::from(Ulid::new()))
+            .bind(Uuid::from(Ulid::generate()))
             .bind(application_id)
             .bind(slot.start_at)
             .bind(slot.end_at)

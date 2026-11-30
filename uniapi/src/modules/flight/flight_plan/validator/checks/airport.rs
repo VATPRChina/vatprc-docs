@@ -310,7 +310,7 @@ ZBAD 0 - 4C NaN -
     #[tokio::test]
     async fn validators_load_supplemental_data_and_use_their_own_filed_airports() {
         let directory =
-            std::env::temp_dir().join(format!("vatprc-aircraft-limits-{}", ulid::Ulid::new()));
+            std::env::temp_dir().join(format!("vatprc-aircraft-limits-{}", ulid::Ulid::generate()));
         std::fs::create_dir(&directory).unwrap();
         std::fs::write(directory.join("Wingspan.txt"), WINGSPANS).unwrap();
         std::fs::write(directory.join("Clearance.txt"), CLEARANCE).unwrap();

@@ -161,7 +161,7 @@ mod tests {
 
     #[tokio::test]
     async fn international_segments_skip_all_scoped_checks() {
-        let directory = std::env::temp_dir().join(format!("validation-{}", ulid::Ulid::new()));
+        let directory = std::env::temp_dir().join(format!("validation-{}", ulid::Ulid::generate()));
         std::fs::create_dir(&directory).unwrap();
         let path = directory.join("navdata.db");
         let db = SqlitePool::connect_with(

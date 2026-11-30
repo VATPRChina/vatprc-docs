@@ -45,7 +45,7 @@ impl SheetFilingTransactionRepository for sqlx::Transaction<'_, sqlx::Postgres> 
                 .await?
             }
             None => {
-                let filing_id = Uuid::from(Ulid::new());
+                let filing_id = Uuid::from(Ulid::generate());
                 sqlx::query(
                     r#"
                 INSERT INTO public.sheet_filing (id, sheet_id, user_id, filed_at)

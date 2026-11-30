@@ -5,9 +5,10 @@ use uuid::Uuid;
 use crate::modules::training::model::{TrainingApplication, TrainingApplicationSlotSave};
 use crate::modules::training::repository::training_application_slot::TrainingApplicationSlotTransactionRepository;
 
-fn application_select_sql(where_clause: &str) -> String {
-    format!(
-        r#"
+macro_rules! application_select_sql {
+    ($clause:literal $(,)?) => {
+        concat!(
+            r#"
         SELECT training_application.id,
                training_application.trainee_id,
                training_application.name,
@@ -15,10 +16,10 @@ fn application_select_sql(where_clause: &str) -> String {
                training_application.created_at,
                training_application.updated_at,
                training_application.deleted_at
-        FROM public.training_application
-        {where_clause}
-        "#
-    )
+        FROM public.training_application "#,
+            $clause
+        )
+    };
 }
 
 pub(crate) trait TrainingApplicationRepository<'executor> {
@@ -52,7 +53,7 @@ where
         current_user_id: Uuid,
         is_admin: bool,
     ) -> Result<Vec<TrainingApplication>, sqlx::Error> {
-        sqlx::query_as::<_, TrainingApplication>(&application_select_sql(
+        sqlx::query_as::<_, TrainingApplication>(application_select_sql!(
             r#"
         WHERE ($1 OR training_application.trainee_id = $2)
         ORDER BY training_application.created_at DESC
@@ -69,7 +70,7 @@ where
         current_user_id: Uuid,
         is_admin: bool,
     ) -> Result<Option<TrainingApplication>, sqlx::Error> {
-        sqlx::query_as::<_, TrainingApplication>(&application_select_sql(
+        sqlx::query_as::<_, TrainingApplication>(application_select_sql!(
             r#"
         WHERE training_application.id = $1
           AND ($2 OR training_application.trainee_id = $3)
@@ -85,7 +86,7 @@ where
         self,
         id: Uuid,
     ) -> Result<Option<TrainingApplication>, sqlx::Error> {
-        sqlx::query_as::<_, TrainingApplication>(&application_select_sql(
+        sqlx::query_as::<_, TrainingApplication>(application_select_sql!(
             r#"
         WHERE training_application.id = $1
         "#,
@@ -140,7 +141,7 @@ impl TrainingApplicationTransactionRepository for sqlx::Transaction<'_, sqlx::Po
             "modifying data"
         );
 
-        let id = Uuid::from(Ulid::new());
+        let id = Uuid::from(Ulid::generate());
         let now = Utc::now();
         sqlx::query(
             r#"

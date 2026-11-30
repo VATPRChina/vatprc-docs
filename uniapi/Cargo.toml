@@ -75,7 +75,7 @@ sea-query = { version = "1.0.2", default-features = false, features = [
   "with-chrono",
   "postgres-array",
 ] }
-sea-query-binder = { version = "0.7.0", default-features = false, features = [
+sea-query-sqlx = { version = "0.9.1", default-features = false, features = [
   "sqlx-postgres",
   "with-uuid",
   "with-chrono",

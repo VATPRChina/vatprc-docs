@@ -71,7 +71,7 @@ async fn authorize(
         ));
     }
 
-    let state_id = Ulid::new().to_string();
+    let state_id = Ulid::generate().to_string();
     let auth_state = AuthenticationState {
         auth_type: AuthenticationStateType::Code,
         client_id: Some(query.client_id),
@@ -192,7 +192,7 @@ async fn device_confirm(
         ));
     }
 
-    let state = Ulid::new().to_string();
+    let state = Ulid::generate().to_string();
     let auth_state = AuthenticationState {
         auth_type: AuthenticationStateType::Device,
         client_id: None,
@@ -442,7 +442,7 @@ async fn unsafe_assume_user(
             .parse::<Ulid>()
             .map(Uuid::from)
             .map_err(|_| AuthApiError::invalid_request("id must be a ULID"))?,
-        None => Uuid::from(Ulid::new()),
+        None => Uuid::from(Ulid::generate()),
     };
     let full_name = request
         .full_name

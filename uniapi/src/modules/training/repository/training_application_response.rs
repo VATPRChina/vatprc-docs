@@ -6,9 +6,10 @@ use crate::modules::training::model::{
     TrainingApplication, TrainingApplicationResponse, TrainingApplicationSlot,
 };
 
-fn select_sql(where_clause: &str) -> String {
-    format!(
-        r#"
+macro_rules! select_sql {
+    ($clause:literal $(,)?) => {
+        concat!(
+            r#"
         SELECT training_application_response.id,
                training_application_response.application_id,
                training_application_response.trainer_id,
@@ -16,10 +17,10 @@ fn select_sql(where_clause: &str) -> String {
                training_application_response.comment,
                training_application_response.created_at,
                training_application_response.updated_at
-        FROM public.training_application_response
-        {where_clause}
-        "#
-    )
+        FROM public.training_application_response "#,
+            $clause
+        )
+    };
 }
 
 pub(crate) trait TrainingApplicationResponseRepository<'executor> {
@@ -42,7 +43,7 @@ where
         self,
         application_id: Uuid,
     ) -> Result<Vec<TrainingApplicationResponse>, sqlx::Error> {
-        sqlx::query_as::<_, TrainingApplicationResponse>(&select_sql(
+        sqlx::query_as::<_, TrainingApplicationResponse>(select_sql!(
             r#"
         WHERE training_application_response.application_id = $1
         ORDER BY training_application_response.created_at DESC
@@ -56,7 +57,7 @@ where
         self,
         id: Uuid,
     ) -> Result<Option<TrainingApplicationResponse>, sqlx::Error> {
-        sqlx::query_as::<_, TrainingApplicationResponse>(&select_sql(
+        sqlx::query_as::<_, TrainingApplicationResponse>(select_sql!(
             r#"
         WHERE training_application_response.id = $1
         "#,
@@ -91,7 +92,7 @@ impl TrainingApplicationResponseTransactionRepository for sqlx::Transaction<'_, 
             "modifying data"
         );
 
-        let response_id = Uuid::from(Ulid::new());
+        let response_id = Uuid::from(Ulid::generate());
         let now = Utc::now();
         sqlx::query(
             r#"
@@ -111,7 +112,7 @@ impl TrainingApplicationResponseTransactionRepository for sqlx::Transaction<'_, 
         .await?;
 
         if let Some(slot) = slot {
-            let training_id = Uuid::from(Ulid::new());
+            let training_id = Uuid::from(Ulid::generate());
             sqlx::query(
                 r#"
             INSERT INTO public.training (

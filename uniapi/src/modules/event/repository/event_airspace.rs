@@ -54,7 +54,7 @@ where
         RETURNING id, event_id, name, created_at, updated_at, icao_codes, description
         "#,
         )
-        .bind(Uuid::from(Ulid::new()))
+        .bind(Uuid::from(Ulid::generate()))
         .bind(event_id)
         .bind(airspace.name)
         .bind(airspace.icao_codes)

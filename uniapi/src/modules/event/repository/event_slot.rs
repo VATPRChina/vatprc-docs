@@ -3,13 +3,13 @@ use uuid::Uuid;
 
 use crate::modules::event::model::{EventSlot, EventSlotSave};
 
-fn slot_select_sql(where_clause: &str) -> String {
-    slot_select_sql_from("public.event_slot", where_clause)
-}
-
-fn slot_select_sql_from(source: &str, where_clause: &str) -> String {
-    format!(
-        r#"
+macro_rules! slot_select_sql {
+    ($clause:literal $(,)?) => {
+        slot_select_sql!("public.event_slot", $clause)
+    };
+    ($source:literal, $clause:literal $(,)?) => {
+        concat!(
+            r#"
         SELECT event_slot.id,
                event_slot.event_airspace_id AS airspace_id,
                event_slot.enter_at,
@@ -19,12 +19,14 @@ fn slot_select_sql_from(source: &str, where_clause: &str) -> String {
                event_slot.callsign,
                event_slot.aircraft_type_icao,
                event_booking.id AS booking_id
-        FROM {source}
+        FROM "#,
+            $source,
+            r#"
         JOIN public.event_airspace ON event_airspace.id = event_slot.event_airspace_id
-        LEFT JOIN public.event_booking ON event_booking.event_slot_id = event_slot.id
-        {where_clause}
-        "#
-    )
+        LEFT JOIN public.event_booking ON event_booking.event_slot_id = event_slot.id "#,
+            $clause
+        )
+    };
 }
 
 pub(crate) trait EventSlotRepository<'executor> {
@@ -43,7 +45,7 @@ where
     E: sqlx::Executor<'executor, Database = sqlx::Postgres>,
 {
     async fn list_event_slot_by_event(self, event_id: Uuid) -> Result<Vec<EventSlot>, sqlx::Error> {
-        sqlx::query_as::<_, EventSlot>(&slot_select_sql(
+        sqlx::query_as::<_, EventSlot>(slot_select_sql!(
             r#"
         WHERE event_airspace.event_id = $1
         ORDER BY event_slot.enter_at, event_slot.leave_at
@@ -60,8 +62,9 @@ where
             "modifying data"
         );
 
-        let id = Uuid::from(Ulid::new());
-        let query = r#"
+        let id = Uuid::from(Ulid::generate());
+        let query = concat!(
+            r#"
         WITH inserted_slot AS (
             INSERT INTO public.event_slot (
                 id, event_airspace_id, enter_at, leave_at, callsign, aircraft_type_icao
@@ -69,10 +72,10 @@ where
             VALUES ($1, $2, $3, $4, $5, $6)
             RETURNING *
         )
-        "#
-        .to_string()
-            + &slot_select_sql_from("inserted_slot AS event_slot", "WHERE event_slot.id = $1");
-        sqlx::query_as::<_, EventSlot>(&query)
+        "#,
+            slot_select_sql!("inserted_slot AS event_slot", "WHERE event_slot.id = $1")
+        );
+        sqlx::query_as::<_, EventSlot>(query)
             .bind(id)
             .bind(slot.airspace_id)
             .bind(slot.enter_at)

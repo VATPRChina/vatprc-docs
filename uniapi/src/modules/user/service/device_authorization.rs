@@ -28,7 +28,7 @@ impl DeviceAuthorizationService {
     }
 
     pub async fn create(&self, client_id: &str) -> Result<IssuedDeviceAuthorization, sqlx::Error> {
-        let device_code = Ulid::new();
+        let device_code = Ulid::generate();
         let user_code = random_user_code();
         let expires_at = Utc::now() + Duration::seconds(self.expires_seconds);
 
