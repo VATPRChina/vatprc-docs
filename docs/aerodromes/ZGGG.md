@@ -1,7 +1,7 @@
 # 广州白云国际机场（ZGGG）标准运行程序
 
-版本：V2.04
-更新时间：2026年12月1日
+版本：V2.05
+更新时间：2026年12月24日
 
 ## 1. 总则
 
@@ -565,11 +565,11 @@ A、B 类航空器高度 300m，C、D 类航空器高度 500-600m。
 
 | 离场点  | 目的地/大致方向                                                         | 巡航高度   | 备注           |
 | :------ | :---------------------------------------------------------------------- | :--------- | :------------- |
-| MIKIP   | 中原、华北、东北、蒙古、北美、欧洲                                      | 米制单数   | ①②             |
+| APEKU   | 中原、华北、东北、蒙古、北美、欧洲                                      | 米制单数   | ①②             |
 | LMN     | 华东、日韩朝、北美                                                      | 米制单数   | ②              |
 | BOVMA   | 华东、日韩朝、北美                                                      | 米制单数   | ②              |
 | `SAREX` | ZGSZ、ZGSD、VMMC                                                        | 米制单数   | 非主用离场点   |
-| `SAREX` | VHHX（启德）                                                            | 英制高度层 | 非主用离场点 ③ |
+| `SAREX` | VHHX（香港启德机场）                                                    | 英制高度层 | 非主用离场点 ③ |
 | VIBOS   | 沿 VIBOS R473 ZUH R200 BEBEM 去往 ZGOW、福建                            | 米制单数   | /              |
 | VIBOS   | 沿 VIBOS R473 ZUH R200 BIGRO 去往海南、云南、广西、南亚、粤西、中南半岛 | 米制双数   | ④              |
 | VIBOS   | 沿 VIBOS R473 SIERA 去往台北情报区、东南亚、大洋洲、香港情报区          | 英制高度层 | ⑤⑥             |
@@ -580,8 +580,8 @@ A、B 类航空器高度 300m，C、D 类航空器高度 500-600m。
 
 > [!NOTE]
 >
-> - ① 除无 RNAV2 能力、目的地为长沙的航空器，在 BUBDA 后应当继续沿 A461 航路飞行以外，其余航空器 BUBDA 后需沿 W56 航路飞行（京广大通道上行）。
-> - ② 使用 A599 航路向东北方向飞行的航空器，不得沿 MIKIP A461 MOLSO G586 WYN 飞至 WYN 后或沿 LMN G471 PLT 飞至 PLT 后加入 A599 航路，应当沿 BOVMA W41 OMDUP G471 PLT 飞至 PLT 后加入 A599 航路。
+> - ① 目的地为长沙的航空器，应当沿 APEKU W713 IPKIM 飞至 IPKIM 后加入 A461 航路；目的地为其他机场的航空器，应当经由 APEKU W713 EGISU 飞至 EGISU 后加入 W56 航路（京广大通道北向）。
+> - ② 使用 A599 航路向东北方向飞行的航空器，不得沿 G586 WYN 飞至 WYN 后或沿 LMN G471 PLT 飞至 PLT 后加入 A599 航路，应当沿 BOVMA W41 OMDUP G471 PLT 飞至 PLT 后加入 A599 航路。
 > - ③ 去往香港启德机场（VHHX）的航空器，应当沿 SAREX W6 NLG W18 TAMOT 进入香港情报区。
 > - ④ 不得接受 VIBOS R473 POU，SAREX W7 POU 等在离场点掉头的航段。
 > - ⑤ 去往台北情报区的航空器，不得沿 VIBOS R473 ZUH R200 OLDID 进入台北情报区，应当沿 VIBOS R473 SIERA 进入香港情报区。
@@ -609,22 +609,23 @@ A、B 类航空器高度 300m，C、D 类航空器高度 500-600m。
 
 | 离场点 | 主用跑道   | 主用离场程序 |
 | :----- | :--------- | :----------- |
-| MIKIP  | 01R,02L,03 | MIKIP-6      |
-| AGVIL  | 01R,02L    | AGVIL-6      |
-| VIBOS  | 01R,02L    | VIBOS-6      |
-| SAREX  | 01R,02L    | SAREX-6      |
-| BOVMA  | 02L        | BOVMA-6      |
-| BOVMA  | 03         | BOVMA-4      |
-| LMN    | 02L        | LMN-6        |
-| LMN    | 03         | LMN-4        |
+| APEKU  | 01R,02L | APEKU-9      |
+| AGVIL  | 01R,02L    | AGVIL-9      |
+| VIBOS  | 01R,02L    | VIBOS-9      |
+| SAREX  | 01R,02L    | SAREX-9      |
+| BOVMA  | 02L        | BOVMA-9      |
+| BOVMA  | 03         | BOVMA-7      |
+| LMN    | 02L        | LMN-9        |
+| LMN    | 03         | LMN-7        |
 
 | 离场点 | 备选跑道 | 备选离场程序 |
 | :----- | :------- | :----------- |
-| AGVIL  | 03       | AGVIL-6      |
-| VIBOS  | 03       | VIBOS-6      |
-| SAREX  | 03       | SAREX-6      |
-| BOVMA  | 01R      | BOVMA-6      |
-| LMN    | 01R      | LMN-6        |
+| APEKU  | 03 | APEKU-9      |
+| AGVIL  | 03       | AGVIL-9      |
+| VIBOS  | 03       | VIBOS-7      |
+| SAREX  | 03       | SAREX-7      |
+| BOVMA  | 01R      | BOVMA-9      |
+| LMN    | 01R      | LMN-9        |
 
 | 雷达引导 |     |          |     |
 | :------- | :-: | :------: | :-: |
@@ -638,26 +639,26 @@ A、B 类航空器高度 300m，C、D 类航空器高度 500-600m。
 
 | 离场点 | 主用跑道 | 离场程序 |
 | :----- | :------- | :------- |
-| MIKIP  | 19L      | MIKIP-4  |
-| MIKIP  | 20R      | MIKIP-6  |
-| AGVIL  | 19L      | AGVIL-4  |
-| AGVIL  | 20R      | AGVIL-6  |
-| VIBOS  | 19L,20R  | VIBOS-6  |
-| VIBOS  | 21       | VIBOS-4  |
-| SAREX  | 20R      | SAREX-6  |
-| SAREX  | 21       | SAREX-4  |
-| BOVMA  | 20R      | BOVMA-6  |
-| BOVMA  | 21       | BOVMA-4  |
-| LMN    | 20R      | LMN-6    |
-| LMN    | 21       | LMN-4    |
+| APEKU  | 19L      | APEKU-7  |
+| APEKU  | 20R      | APEKU-9  |
+| AGVIL  | 19L      | AGVIL-7  |
+| AGVIL  | 20R      | AGVIL-9  |
+| VIBOS  | 19L,20R  | VIBOS-9  |
+| VIBOS  | 21       | VIBOS-7  |
+| SAREX  | 20R      | SAREX-9  |
+| SAREX  | 21       | SAREX-7  |
+| BOVMA  | 20R      | BOVMA-7  |
+| BOVMA  | 21       | BOVMA-7  |
+| LMN    | 20R      | LMN-7    |
+| LMN    | 21       | LMN-7    |
 
 | 离场点 | 备选跑道 | 备选程序 |
 | :----- | :------- | :------- |
-| MIKIP  | 20R,21   | MIKIP-4  |
-| AGVIL  | 20R,21   | AGVIL-4  |
-| SAREX  | 19L      | SAREX-6  |
-| BOVMA  | 19L      | BOVMA-6  |
-| LMN    | 19L      | LMN-6    |
+| APEKU  | 20R,21   | APEKU-7  |
+| AGVIL  | 20R,21   | AGVIL-7  |
+| SAREX  | 19L      | SAREX-9  |
+| BOVMA  | 19L      | BOVMA-9  |
+| LMN    | 19L      | LMN-9    |
 
 | 雷达引导 |     |          |     |
 | :------- | :-: | :------: | :-: |
