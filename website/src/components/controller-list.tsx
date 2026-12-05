@@ -52,6 +52,7 @@ const PermissionBadge: React.FC<{ permissions: AtcPermissionDto[]; kind: string 
 
   if (!permission.solo_expires_at) return badge;
 
+  // Tooltips need hover, so the date is also printed below the badge for touch devices.
   return (
     <Tooltip
       label={
@@ -60,7 +61,12 @@ const PermissionBadge: React.FC<{ permissions: AtcPermissionDto[]; kind: string 
         </>
       }
     >
-      {badge}
+      <div className="flex flex-col items-center gap-0.5">
+        {badge}
+        <span className="text-dimmed font-mono text-xs whitespace-nowrap">
+          {format(permission.solo_expires_at, "MM-dd", { in: utc })}
+        </span>
+      </div>
     </Tooltip>
   );
 };
