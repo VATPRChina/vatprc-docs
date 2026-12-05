@@ -20,11 +20,10 @@ vi.mock("@/lib/client", () => ({ $api: { useQuery: () => ({ data: controllers, i
 vi.mock("@/lib/utils", async () => ({ cn: (await import("clsx")).clsx }));
 vi.mock("./atc-permission-modal", () => ({ AtcPermissionModalButton: () => null }));
 
-test("shows the solo expiry date below the badge without hovering", async () => {
+test("shows the solo expiry date inside the badge without hovering", async () => {
   const screen = await renderComponent(<ControllerListTable />);
 
   await expect.element(screen.getByText("Solo Student")).toBeVisible();
-  await expect.element(screen.getByText("S", { exact: true })).toBeVisible();
-  await expect.element(screen.getByText("12-31", { exact: true })).toBeVisible();
-  expect(screen.container.querySelectorAll("td span.text-xs")).toHaveLength(1);
+  await expect.element(screen.getByText("S12-31", { exact: true })).toBeVisible();
+  expect(screen.container.querySelectorAll("td span span")).toHaveLength(1);
 });

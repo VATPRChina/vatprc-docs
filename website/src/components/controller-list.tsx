@@ -35,7 +35,7 @@ const PermissionBadge: React.FC<{ permissions: AtcPermissionDto[]; kind: string 
   const badge = (
     <span
       className={cn(
-        "flex items-center justify-center px-2 py-1 font-mono text-sm",
+        "flex items-center justify-center gap-1 px-2 py-1 font-mono text-sm",
         permission.state === "mentor" && "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
         permission.state === "certified" && "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
         permission.state === "under-mentor" && "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
@@ -47,12 +47,17 @@ const PermissionBadge: React.FC<{ permissions: AtcPermissionDto[]; kind: string 
       {permission.state === "under-mentor" && "T"}
       {permission.state === "solo" && "S"}
       {(permission.state === "certified" || permission.state === "mentor") && "✓"}
+      {/* Tooltips need hover, so the date is also printed inside the badge for touch devices. */}
+      {permission.solo_expires_at && (
+        <span className="text-[10px] whitespace-nowrap">
+          {format(permission.solo_expires_at, "MM-dd", { in: utc })}
+        </span>
+      )}
     </span>
   );
 
   if (!permission.solo_expires_at) return badge;
 
-  // Tooltips need hover, so the date is also printed below the badge for touch devices.
   return (
     <Tooltip
       label={
@@ -61,12 +66,7 @@ const PermissionBadge: React.FC<{ permissions: AtcPermissionDto[]; kind: string 
         </>
       }
     >
-      <div className="flex flex-col items-center gap-0.5">
-        {badge}
-        <span className="text-dimmed font-mono text-xs whitespace-nowrap">
-          {format(permission.solo_expires_at, "MM-dd", { in: utc })}
-        </span>
-      </div>
+      {badge}
     </Tooltip>
   );
 };
