@@ -34,8 +34,10 @@ macro_rules! application_select_sql {
 }
 
 pub trait AtcApplicationRepository<'executor> {
-    fn list_atc_application(self)
-    -> impl Future<Output = Result<Vec<AtcApplication>, sqlx::Error>>;
+    fn list_atc_application(
+        self,
+        user_id: Option<Uuid>,
+    ) -> impl Future<Output = Result<Vec<AtcApplication>, sqlx::Error>>;
 
     fn find_atc_application_by_id(
         self,
@@ -70,12 +72,17 @@ impl<'executor, E> AtcApplicationRepository<'executor> for E
 where
     E: sqlx::Executor<'executor, Database = sqlx::Postgres>,
 {
-    async fn list_atc_application(self) -> Result<Vec<AtcApplication>, sqlx::Error> {
+    async fn list_atc_application(
+        self,
+        user_id: Option<Uuid>,
+    ) -> Result<Vec<AtcApplication>, sqlx::Error> {
         sqlx::query_as::<_, AtcApplicationRecord>(application_select_sql!(
             r#"
+        WHERE $1::uuid IS NULL OR atc_application.user_id = $1
         ORDER BY atc_application.applied_at DESC
         "#,
         ))
+        .bind(user_id)
         .fetch_all(self)
         .await?
         .into_iter()

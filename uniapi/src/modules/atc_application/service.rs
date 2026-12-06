@@ -45,17 +45,22 @@ impl AtcApplicationService {
     ) -> Result<Vec<AtcApplicationView>, AtcApplicationServiceError> {
         let applications = self
             .db
-            .list_atc_application()
-            .await?
-            .into_iter()
-            .filter(|application| is_admin || application.user_id == current_user_id)
-            .collect::<Vec<_>>();
-        let mut result = Vec::with_capacity(applications.len());
-        for application in applications {
-            result.push(self.with_user(application).await?);
-        }
+            .list_atc_application((!is_admin).then_some(current_user_id))
+            .await?;
+        let users = self
+            .user
+            .get_users_bulk(applications.iter().map(|application| application.user_id))
+            .await?;
 
-        Ok(result)
+        applications
+            .into_iter()
+            .map(|application| {
+                let user = users.get(&application.user_id).cloned().ok_or(
+                    AtcApplicationServiceError::UserNotFound(application.user_id),
+                )?;
+                Ok(AtcApplicationView { application, user })
+            })
+            .collect()
     }
 
     pub async fn create(
