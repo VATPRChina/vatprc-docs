@@ -148,6 +148,24 @@ impl Default for SmtpEmail {
 #[derive(Debug, Deserialize, Clone)]
 pub struct Storage {
     pub image: ImageStorage,
+    pub sector_r2: Option<SectorR2>,
+}
+
+#[derive(Deserialize, Clone)]
+pub struct SectorR2 {
+    pub endpoint: String,
+    pub bucket: String,
+    pub access_key_id: String,
+    pub secret_access_key: String,
+}
+
+impl std::fmt::Debug for SectorR2 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SectorR2")
+            .field("endpoint", &self.endpoint)
+            .field("bucket", &self.bucket)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Deserialize, Clone)]

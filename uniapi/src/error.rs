@@ -77,6 +77,10 @@ api_errors!(
     Unauthorized => StatusCode::UNAUTHORIZED
         => "unauthorized",
 
+    SectorReleaseConflict => StatusCode::CONFLICT
+        => "a sector release already uses this version",
+    SectorStorageUnavailable => StatusCode::SERVICE_UNAVAILABLE
+        => "sector archive storage is unavailable",
     TrainingApplicationAlreadyAccepted => StatusCode::CONFLICT
         => "training application already accepted",
     ApplicationAlreadyExists => StatusCode::CONFLICT

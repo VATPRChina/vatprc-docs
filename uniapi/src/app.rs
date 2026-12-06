@@ -29,6 +29,7 @@ use crate::modules::event::route::slots::build_event_slot_routes;
 use crate::modules::flight::route::compat::build_compat_routes;
 use crate::modules::flight::route::flights::build_flight_routes;
 use crate::modules::navdata::route::build_preferred_route_routes;
+use crate::modules::sector_release::route::{TEST_KEYS_HEADER, build_sector_release_routes};
 use crate::modules::sheet::route::build_sheet_routes;
 use crate::modules::storage::route::build_storage_routes;
 use crate::modules::training::route::applications::build_training_application_routes;
@@ -84,6 +85,7 @@ pub fn router(services: Services) -> Router {
         .nest("/api/users", build_user_routes())
         .nest("/api/users", build_user_atc_permission_routes())
         .nest("/api/sectors", build_sector_routes())
+        .nest("/api/sectors/releases", build_sector_release_routes())
         .with_state(services);
     let (router, openapi) = OpenApiRouter::with_openapi(openapi())
         .merge(app.into())
@@ -137,6 +139,7 @@ fn build_cors_layer() -> CorsLayer {
             header::AUTHORIZATION,
             header::CONTENT_TYPE,
             HeaderName::from_static(auth::ROLE_ASSUME_HEADER),
+            HeaderName::from_static(TEST_KEYS_HEADER),
         ])
 }
 
