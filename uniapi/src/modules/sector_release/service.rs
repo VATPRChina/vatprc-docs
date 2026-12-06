@@ -3,18 +3,22 @@ use std::time::SystemTime;
 use sqlx::PgPool;
 use url::Url;
 
-use crate::adapter::r2::R2DownloadSigner;
+use crate::adapter::r2::R2SectorStorage;
 
-use super::model::{SectorRelease, test_key_hash};
+use super::model::{SectorRelease, SectorReleaseConfig, test_key_hash};
 use super::repository::SectorReleaseRepository;
 
 #[derive(Debug, thiserror::Error)]
 pub enum SectorReleaseError {
     #[error("sector release not found")]
     NotFound,
+    #[error("sector archive {0} was not found")]
+    ArchiveNotFound(String),
+    #[error("sector archive is empty")]
+    ArchiveEmpty,
     #[error("a release already uses this version or ZIP identifier")]
     Conflict,
-    #[error("sector download signing is unavailable")]
+    #[error("sector archive storage is unavailable")]
     StorageUnavailable,
     #[error(transparent)]
     Database(sqlx::Error),
@@ -33,14 +37,14 @@ impl From<sqlx::Error> for SectorReleaseError {
 #[derive(Clone)]
 pub struct SectorReleaseService {
     repository: SectorReleaseRepository,
-    signer: Option<R2DownloadSigner>,
+    storage: Option<R2SectorStorage>,
 }
 
 impl SectorReleaseService {
-    pub(crate) fn new(db: PgPool, signer: Option<R2DownloadSigner>) -> Self {
+    pub(crate) fn new(db: PgPool, storage: Option<R2SectorStorage>) -> Self {
         Self {
             repository: SectorReleaseRepository(db),
-            signer,
+            storage,
         }
     }
 
@@ -56,7 +60,7 @@ impl SectorReleaseService {
             .filter(|(_, hash)| {
                 !releases
                     .iter()
-                    .any(|release| release.test_key_hash.as_ref() == Some(hash))
+                    .any(|release| release.config.test_key_hash.as_ref() == Some(hash))
             })
             .map(|(key, _)| (*key).to_owned())
             .collect();
@@ -64,6 +68,7 @@ impl SectorReleaseService {
             .into_iter()
             .filter(|release| {
                 release
+                    .config
                     .test_key_hash
                     .as_ref()
                     .is_none_or(|hash| keys.iter().any(|(_, key)| key == hash))
@@ -75,26 +80,32 @@ impl SectorReleaseService {
     pub async fn download(
         &self,
         client: &str,
-        version: &str,
+        reference: &str,
+        identifier: &str,
         keys: &[&str],
     ) -> Result<Url, SectorReleaseError> {
         let release = self
             .repository
-            .find(client, version)
+            .find(client, reference, identifier)
             .await?
             .filter(|release| {
                 release
+                    .config
                     .test_key_hash
                     .as_ref()
                     .is_none_or(|hash| keys.iter().any(|key| test_key_hash(key) == *hash))
             })
             .ok_or(SectorReleaseError::NotFound)?;
-        let signer = self
-            .signer
+        let storage = self
+            .storage
             .as_ref()
             .ok_or(SectorReleaseError::StorageUnavailable)?;
-        signer
-            .download_url(&release.client, &release.identifier, SystemTime::now())
+        storage
+            .download_url(
+                &release.config.client,
+                &release.config.identifier,
+                SystemTime::now(),
+            )
             .map_err(|error| {
                 tracing::error!(%error, "failed to sign sector download");
                 SectorReleaseError::StorageUnavailable
@@ -103,20 +114,53 @@ impl SectorReleaseService {
 
     pub async fn create(
         &self,
-        release: SectorRelease,
+        config: SectorReleaseConfig,
     ) -> Result<SectorRelease, SectorReleaseError> {
+        let release = self.read_archive(config).await?;
         self.repository.create(&release).await?;
         Ok(release)
     }
 
     pub async fn update(
         &self,
-        release: SectorRelease,
+        config: SectorReleaseConfig,
     ) -> Result<SectorRelease, SectorReleaseError> {
+        let release = self.read_archive(config).await?;
         if !self.repository.update(&release).await? {
             return Err(SectorReleaseError::NotFound);
         }
         Ok(release)
+    }
+
+    async fn read_archive(
+        &self,
+        config: SectorReleaseConfig,
+    ) -> Result<SectorRelease, SectorReleaseError> {
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or(SectorReleaseError::StorageUnavailable)?;
+        let (size, sha256) = storage
+            .archive_metadata(&config.client, &config.identifier)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "failed to read sector archive");
+                SectorReleaseError::StorageUnavailable
+            })?
+            .ok_or_else(|| {
+                SectorReleaseError::ArchiveNotFound(format!(
+                    "navdata/{}/{}.zip",
+                    config.client, config.identifier
+                ))
+            })?;
+        if size == 0 {
+            return Err(SectorReleaseError::ArchiveEmpty);
+        }
+        Ok(SectorRelease {
+            config,
+            size,
+            sha256,
+        })
     }
 
     pub async fn delete(&self, client: &str, version: &str) -> Result<(), SectorReleaseError> {

@@ -9,7 +9,7 @@ use crate::adapter::compat::CompatClient;
 use crate::adapter::discourse::DiscourseClient;
 use crate::adapter::email::EmailClient;
 use crate::adapter::moodle::MoodleClient;
-use crate::adapter::r2::R2DownloadSigner;
+use crate::adapter::r2::R2SectorStorage;
 use crate::adapter::smms::SmmsClient;
 use crate::modules::atc_application::service::AtcApplicationService;
 use crate::modules::atc_booking::service::AtcBookingService;
@@ -92,13 +92,13 @@ impl Services {
             compat_client.clone(),
         );
         let flight = FlightService::new(compat_client.clone(), navdata, user.clone());
-        let sector_signer = settings
+        let sector_storage = settings
             .storage
             .sector_r2
             .as_ref()
-            .map(R2DownloadSigner::new)
+            .map(R2SectorStorage::new)
             .transpose()?;
-        let sector_release = SectorReleaseService::new(db.clone(), sector_signer);
+        let sector_release = SectorReleaseService::new(db.clone(), sector_storage);
         let sheet = SheetService::new(db.clone());
         let atc_application =
             AtcApplicationService::new(db.clone(), audit_log.clone(), user.clone(), sheet.clone());

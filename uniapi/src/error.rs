@@ -80,7 +80,7 @@ api_errors!(
     SectorReleaseConflict => StatusCode::CONFLICT
         => "a sector release already uses this version or ZIP identifier",
     SectorStorageUnavailable => StatusCode::SERVICE_UNAVAILABLE
-        => "sector downloads are unavailable",
+        => "sector archive storage is unavailable",
     TrainingApplicationAlreadyAccepted => StatusCode::CONFLICT
         => "training application already accepted",
     ApplicationAlreadyExists => StatusCode::CONFLICT

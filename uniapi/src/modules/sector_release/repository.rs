@@ -16,13 +16,19 @@ impl SectorReleaseRepository {
     pub(super) async fn find(
         &self,
         client: &str,
-        version: &str,
+        reference: &str,
+        identifier: &str,
     ) -> Result<Option<SectorRelease>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM sector_release WHERE client = $1 AND version = $2")
-            .bind(client)
-            .bind(version)
-            .fetch_optional(&self.0)
-            .await
+        sqlx::query_as(
+            "SELECT * FROM sector_release
+             WHERE client = $1 AND (version = $2 OR identifier = $3)
+             ORDER BY (version = $2) DESC LIMIT 1",
+        )
+        .bind(client)
+        .bind(reference)
+        .bind(identifier)
+        .fetch_optional(&self.0)
+        .await
     }
 
     pub(super) async fn create(&self, release: &SectorRelease) -> Result<(), sqlx::Error> {
@@ -31,14 +37,14 @@ impl SectorReleaseRepository {
              (client, version, identifier, size, sha256, minimum_version, minimum_launcher_version, test_key_hash)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         )
-        .bind(&release.client)
-        .bind(&release.version)
-        .bind(&release.identifier)
+        .bind(&release.config.client)
+        .bind(&release.config.version)
+        .bind(&release.config.identifier)
         .bind(release.size)
         .bind(&release.sha256)
-        .bind(&release.minimum_version)
-        .bind(&release.minimum_launcher_version)
-        .bind(&release.test_key_hash)
+        .bind(&release.config.minimum_version)
+        .bind(&release.config.minimum_launcher_version)
+        .bind(&release.config.test_key_hash)
         .execute(&self.0)
         .await?;
         Ok(())
@@ -51,14 +57,14 @@ impl SectorReleaseRepository {
                  minimum_launcher_version = $7, test_key_hash = $8
              WHERE client = $1 AND version = $2",
         )
-        .bind(&release.client)
-        .bind(&release.version)
-        .bind(&release.identifier)
+        .bind(&release.config.client)
+        .bind(&release.config.version)
+        .bind(&release.config.identifier)
         .bind(release.size)
         .bind(&release.sha256)
-        .bind(&release.minimum_version)
-        .bind(&release.minimum_launcher_version)
-        .bind(&release.test_key_hash)
+        .bind(&release.config.minimum_version)
+        .bind(&release.config.minimum_launcher_version)
+        .bind(&release.config.test_key_hash)
         .execute(&self.0)
         .await?;
         Ok(result.rows_affected() != 0)

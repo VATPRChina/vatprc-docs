@@ -4,8 +4,8 @@ use utoipa::ToSchema;
 use crate::error::ApiError;
 
 use super::model::{
-    SectorRelease, test_key_hash, valid_client, valid_identifier, valid_launcher_version,
-    valid_version,
+    SectorRelease, SectorReleaseConfig, identifier_stem, test_key_hash, valid_client,
+    valid_launcher_version, valid_version,
 };
 
 #[derive(Serialize, ToSchema)]
@@ -22,11 +22,11 @@ pub struct SectorReleaseDto {
 impl From<SectorRelease> for SectorReleaseDto {
     fn from(release: SectorRelease) -> Self {
         Self {
-            version: release.version,
+            version: release.config.version,
             size: release.size,
             sha256: release.sha256,
-            minimum_version: release.minimum_version,
-            minimum_launcher_version: release.minimum_launcher_version,
+            minimum_version: release.config.minimum_version,
+            minimum_launcher_version: release.config.minimum_launcher_version,
         }
     }
 }
@@ -46,13 +46,8 @@ pub struct SectorDownloadUrl {
 pub struct SectorReleaseSaveRequest {
     /// Canonical launcher version such as 2612.1 or 2612.1-test.3.
     pub version: String,
-    /// ZIP filename stem under navdata/<client>/. Defaults to the version.
+    /// ZIP filename or stem under navdata/<client>/. Defaults to the version.
     pub identifier: Option<String>,
-    /// ZIP size in bytes.
-    #[schema(minimum = 1)]
-    pub size: i64,
-    /// 64-character hexadecimal SHA-256 of the ZIP.
-    pub sha256: String,
     pub minimum_version: Option<String>,
     pub minimum_launcher_version: Option<String>,
     /// Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens.
@@ -60,28 +55,13 @@ pub struct SectorReleaseSaveRequest {
 }
 
 impl SectorReleaseSaveRequest {
-    pub(super) fn into_release(self, client: String) -> Result<SectorRelease, ApiError> {
+    pub(super) fn into_config(self, client: String) -> Result<SectorReleaseConfig, ApiError> {
         validate_client(&client)?;
         validate_version(&self.version)?;
-        let identifier = self.identifier.unwrap_or_else(|| self.version.clone());
-        if !valid_identifier(&identifier) {
-            return Err(ApiError::bad_request(
-                "identifier",
-                "expected a ZIP filename stem",
-            ));
-        }
-        if self.size <= 0 {
-            return Err(ApiError::bad_request(
-                "size",
-                "expected a positive byte count",
-            ));
-        }
-        if self.sha256.len() != 64 || !self.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(ApiError::bad_request(
-                "sha256",
-                "expected 64 hexadecimal digits",
-            ));
-        }
+        let identifier = self.identifier.as_deref().unwrap_or(&self.version);
+        let identifier = identifier_stem(identifier)
+            .ok_or_else(|| ApiError::bad_request("identifier", "expected a ZIP filename or stem"))?
+            .to_owned();
         if self
             .minimum_version
             .as_deref()
@@ -120,12 +100,10 @@ impl SectorReleaseSaveRequest {
                 ));
             }
         };
-        Ok(SectorRelease {
+        Ok(SectorReleaseConfig {
             client,
             version: self.version,
             identifier,
-            size: self.size,
-            sha256: self.sha256.to_ascii_lowercase(),
             minimum_version: self.minimum_version,
             minimum_launcher_version: self.minimum_launcher_version,
             test_key_hash,

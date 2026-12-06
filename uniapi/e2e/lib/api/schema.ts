@@ -1946,17 +1946,10 @@ export type components = {
             releases: components["schemas"]["SectorReleaseDto"][];
         };
         SectorReleaseSaveRequest: {
-            /** @description ZIP filename stem under navdata/<client>/. Defaults to the version. */
+            /** @description ZIP filename or stem under navdata/<client>/. Defaults to the version. */
             identifier?: string | null;
             minimum_launcher_version?: string | null;
             minimum_version?: string | null;
-            /** @description 64-character hexadecimal SHA-256 of the ZIP. */
-            sha256: string;
-            /**
-             * Format: int64
-             * @description ZIP size in bytes.
-             */
-            size: number;
             /** @description Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens. */
             test_key?: string | null;
             /** @description Canonical launcher version such as 2612.1 or 2612.1-test.3. */
@@ -4670,8 +4663,22 @@ export interface operations {
                     "application/json": components["schemas"]["SectorReleaseDto"];
                 };
             };
+            /** @description Invalid release metadata or empty ZIP */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Software engineer role required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ZIP not found in R2 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4685,6 +4692,13 @@ export interface operations {
                 content?: never;
             };
             500: components["responses"]["InternalServerError"];
+            /** @description R2 is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     update_sector_release: {
@@ -4712,6 +4726,13 @@ export interface operations {
                     "application/json": components["schemas"]["SectorReleaseDto"];
                 };
             };
+            /** @description Invalid release metadata or empty ZIP */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Software engineer role required */
             403: {
                 headers: {
@@ -4719,7 +4740,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Release not found */
+            /** @description Release or ZIP not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4734,6 +4755,13 @@ export interface operations {
                 content?: never;
             };
             500: components["responses"]["InternalServerError"];
+            /** @description R2 is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     delete_sector_release: {
@@ -4781,6 +4809,7 @@ export interface operations {
             };
             path: {
                 client: string;
+                /** @description Release version or legacy ZIP filename or stem */
                 version: string;
             };
             cookie?: never;

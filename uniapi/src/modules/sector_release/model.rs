@@ -5,11 +5,17 @@ use sha2::{Digest, Sha256};
 
 #[derive(sqlx::FromRow)]
 pub struct SectorRelease {
+    #[sqlx(flatten)]
+    pub config: SectorReleaseConfig,
+    pub size: i64,
+    pub sha256: String,
+}
+
+#[derive(sqlx::FromRow)]
+pub struct SectorReleaseConfig {
     pub client: String,
     pub version: String,
     pub identifier: String,
-    pub size: i64,
-    pub sha256: String,
     pub minimum_version: Option<String>,
     pub minimum_launcher_version: Option<String>,
     pub test_key_hash: Option<Vec<u8>>,
@@ -23,7 +29,12 @@ pub fn valid_client(value: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
 }
 
-pub fn valid_identifier(value: &str) -> bool {
+pub fn identifier_stem(value: &str) -> Option<&str> {
+    let value = value.strip_suffix(".zip").unwrap_or(value);
+    valid_identifier(value).then_some(value)
+}
+
+fn valid_identifier(value: &str) -> bool {
     value.len() <= 128
         && value.starts_with(|c: char| c.is_ascii_alphanumeric())
         && value
@@ -87,15 +98,18 @@ mod tests {
 
     #[test]
     fn accepts_legacy_zip_stem_without_allowing_other_paths() {
-        assert!(valid_identifier("vatSys_Sector_Beta_2612_261129"));
+        let stem = "vatSys_Sector_Beta_2612_261129";
+        assert_eq!(identifier_stem(stem), Some(stem));
+        assert_eq!(identifier_stem(&format!("{stem}.zip")), Some(stem));
         for identifier in [
             "..",
             "../outside",
             "other/archive",
-            "archive.zip",
+            "archive.zip.zip",
+            ".zip",
             "escape%2fhere",
         ] {
-            assert!(!valid_identifier(identifier), "{identifier}");
+            assert!(identifier_stem(identifier).is_none(), "{identifier}");
         }
     }
 }
