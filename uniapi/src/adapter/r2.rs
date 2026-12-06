@@ -78,9 +78,9 @@ impl R2SectorStorage {
     pub(crate) async fn archive_metadata(
         &self,
         client: &str,
-        identifier: &str,
+        version: &str,
     ) -> anyhow::Result<Option<(i64, String)>> {
-        let url = self.download_url(client, identifier, SystemTime::now())?;
+        let url = self.download_url(client, version, SystemTime::now())?;
         let mut response = self
             .http
             .get(url)
@@ -116,13 +116,13 @@ impl R2SectorStorage {
     pub(crate) fn download_url(
         &self,
         client: &str,
-        identifier: &str,
+        version: &str,
         now: SystemTime,
     ) -> anyhow::Result<Url> {
         let mut url = self.bucket_url.clone();
         url.path_segments_mut()
             .expect("validated HTTP(S) URL")
-            .extend(["navdata", client, &format!("{identifier}.zip")]);
+            .extend(["navdata", client, &format!("{version}.zip")]);
 
         let mut settings = SigningSettings::default();
         settings.signature_location = SignatureLocation::QueryParams;

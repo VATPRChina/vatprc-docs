@@ -4,8 +4,8 @@ use utoipa::ToSchema;
 use crate::error::ApiError;
 
 use super::model::{
-    SectorRelease, SectorReleaseConfig, identifier_stem, test_key_hash, valid_client,
-    valid_launcher_version, valid_version,
+    SectorRelease, SectorReleaseConfig, test_key_hash, valid_client, valid_launcher_version,
+    valid_version,
 };
 
 #[derive(Serialize, ToSchema)]
@@ -46,8 +46,6 @@ pub struct SectorDownloadUrl {
 pub struct SectorReleaseSaveRequest {
     /// Canonical launcher version such as 2612.1 or 2612.1-test.3.
     pub version: String,
-    /// ZIP filename or stem under navdata/<client>/. Defaults to the version.
-    pub identifier: Option<String>,
     pub minimum_version: Option<String>,
     pub minimum_launcher_version: Option<String>,
     /// Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens.
@@ -58,10 +56,6 @@ impl SectorReleaseSaveRequest {
     pub(super) fn into_config(self, client: String) -> Result<SectorReleaseConfig, ApiError> {
         validate_client(&client)?;
         validate_version(&self.version)?;
-        let identifier = self.identifier.as_deref().unwrap_or(&self.version);
-        let identifier = identifier_stem(identifier)
-            .ok_or_else(|| ApiError::bad_request("identifier", "expected a ZIP filename or stem"))?
-            .to_owned();
         if self
             .minimum_version
             .as_deref()
@@ -103,7 +97,6 @@ impl SectorReleaseSaveRequest {
         Ok(SectorReleaseConfig {
             client,
             version: self.version,
-            identifier,
             minimum_version: self.minimum_version,
             minimum_launcher_version: self.minimum_launcher_version,
             test_key_hash,

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { expect, inject, test as baseTest } from "vitest";
 import { getClient } from "../../lib/backend.js";
-import { legacyStem, sectorZip } from "../../lib/r2-server.js";
+import { sectorZip } from "../../lib/r2-server.js";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -48,7 +48,6 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
   const stable = { version: "2612.1" };
   const beta = {
     version,
-    identifier: `${legacyStem}.zip`,
     test_key: "BETA-EXAMPLE",
   };
 
@@ -65,11 +64,7 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     expect((await engineer.POST(collection, { params, body: beta })).response.status).toBe(409);
     expect((await engineer.POST(collection, {
       params,
-      body: { ...beta, version: "2612.1-test.4" },
-    })).response.status).toBe(409);
-    expect((await engineer.POST(collection, {
-      params,
-      body: { ...stable, version: "2612.2", identifier: "../outside" },
+      body: { version: "../outside" },
     })).response.status).toBe(400);
 
     const stableOnly = await controller.GET(collection, { params });
@@ -77,10 +72,10 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     expect(stableOnly.response.headers.get("cache-control")).toBe("no-store");
     expect((await controller.GET(download, { params: item })).response.status).toBe(404);
 
-    for (const [identifier, status] of [["missing", 404], ["empty", 400]] as const) {
+    for (const [version, status] of [["2612.2", 404], ["2612.3", 400]] as const) {
       const failed = await engineer.POST(collection, {
         params,
-        body: { version: "2612.2", identifier },
+        body: { version },
       });
       expect(failed.response.status).toBe(status);
     }
@@ -103,19 +98,17 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     expect(authorized.response.headers.get("cache-control")).toBe("no-store");
     const url = new URL(authorized.data!.url);
     expect(url.origin).toBe(inject("r2BaseUrl"));
-    expect(url.pathname).toBe(`/sectors/navdata/${client}/${beta.identifier}`);
+    expect(url.pathname).toBe(`/sectors/navdata/${client}/${version}.zip`);
     expect(url.searchParams.get("X-Amz-Credential")).toMatch(/^test-access-key\/\d{8}\/auto\/s3\/aws4_request$/);
     expect(url.searchParams.get("X-Amz-Expires")).toBe("300");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
     expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[a-f0-9]{64}$/);
 
-    for (const reference of [legacyStem, beta.identifier]) {
-      const params = { path: { client, version: reference } };
-      const viaAlias = await controller.GET(download, { params, headers });
-      expect(viaAlias.response.status).toBe(200);
-      expect(new URL(viaAlias.data!.url).pathname).toBe(url.pathname);
-      expect((await controller.GET(download, { params })).response.status).toBe(404);
-    }
+    const filenameRequest = await controller.GET(download, {
+      params: { path: { client, version: `${version}.zip` } },
+      headers,
+    });
+    expect(filenameRequest.response.status).toBe(400);
     const otherDownload = await controller.GET(download, {
       params: { path: { client, version: otherKey.version } },
       headers,

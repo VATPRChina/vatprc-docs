@@ -2,16 +2,15 @@ import { createServer } from "node:http";
 
 // ZIP end-of-central-directory record for an empty archive.
 export const sectorZip = Buffer.from("504b0506000000000000000000000000000000000000", "hex");
-export const legacyStem = "vatSys_Sector_Beta_2612_261129";
 
 export async function startR2Server() {
-  const archives = new Set(["2612.1", "2612.1-test.4", "2612.1-test.5", legacyStem]);
+  const archives = new Set(["2612.1", "2612.1-test.4", "2612.1-test.5", "2612.1-test.3"]);
   const server = createServer((request, response) => {
     const url = new URL(request.url!, "http://127.0.0.1");
     const object = /^\/sectors\/navdata\/[a-z0-9-]+\/([\w.-]+)\.zip$/.exec(url.pathname);
     if (request.method !== "GET" || !url.searchParams.has("X-Amz-Signature")) {
       response.writeHead(403).end();
-    } else if (object?.[1] === "empty") {
+    } else if (object?.[1] === "2612.3") {
       response.writeHead(200).end();
     } else if (object && archives.has(object[1])) {
       response.writeHead(200, { "Content-Type": "application/zip" });

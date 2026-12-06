@@ -13,7 +13,6 @@ use super::dto::{
     SectorDownloadUrl, SectorReleaseDto, SectorReleaseList, SectorReleaseSaveRequest,
     validate_client, validate_version,
 };
-use super::model::identifier_stem;
 use super::service::SectorReleaseError;
 
 pub(crate) const TEST_KEYS_HEADER: &str = "x-vatprc-test-keys";
@@ -67,7 +66,7 @@ async fn list_sector_releases(
 }
 
 #[utoipa::path(get, path = "api/sectors/releases/{client}/{version}/download", tag = "Sectors", security(("oauth2" = [])),
-    params(("client" = String, Path), ("version" = String, Path, description = "Release version or legacy ZIP filename or stem"), ("X-VATPRC-Test-Keys" = Option<String>, Header, description = "Comma-separated beta keys")),
+    params(("client" = String, Path), ("version" = String, Path), ("X-VATPRC-Test-Keys" = Option<String>, Header, description = "Comma-separated beta keys")),
     responses((status = 200, description = "R2 download URL valid for five minutes", body = SectorDownloadUrl),
               (status = 401, description = "Sign-in required"), (status = 403, description = "Sector permission required"),
               (status = 404, description = "Release is unavailable to the caller"), (status = 503, description = "Download signing unavailable")))]
@@ -79,12 +78,10 @@ async fn get_sector_download_url(
 ) -> Result<impl IntoResponse, ApiError> {
     require_sector_permission(&services, current_user).await?;
     validate_client(&client)?;
-    let identifier = identifier_stem(&version).ok_or_else(|| {
-        ApiError::bad_request("version", "expected a release version or ZIP filename")
-    })?;
+    validate_version(&version)?;
     let url = services
         .sector_release()
-        .download(&client, &version, identifier, &test_keys(&headers)?)
+        .download(&client, &version, &test_keys(&headers)?)
         .await
         .map_err(|error| release_error(error, &client, &version))?;
     Ok((
@@ -99,7 +96,7 @@ async fn get_sector_download_url(
               (status = 400, description = "Invalid release metadata or empty ZIP"),
               (status = 403, description = "Software engineer role required"),
               (status = 404, description = "ZIP not found in R2"),
-              (status = 409, description = "Release version or ZIP identifier already registered"),
+              (status = 409, description = "Release version already registered"),
               (status = 503, description = "R2 is unavailable")))]
 async fn create_sector_release(
     State(services): State<Services>,
@@ -123,7 +120,7 @@ async fn create_sector_release(
     responses((status = 200, description = "Release metadata replaced by a software engineer", body = SectorReleaseDto),
               (status = 400, description = "Invalid release metadata or empty ZIP"),
               (status = 403, description = "Software engineer role required"), (status = 404, description = "Release or ZIP not found"),
-              (status = 409, description = "ZIP identifier already registered"), (status = 503, description = "R2 is unavailable")))]
+              (status = 503, description = "R2 is unavailable")))]
 async fn update_sector_release(
     State(services): State<Services>,
     current_user: CurrentUser,
@@ -195,7 +192,7 @@ fn release_error(error: SectorReleaseError, client: &str, version: &str) -> ApiE
             ApiError::not_found("sector release", format!("{client}/{version}"))
         }
         SectorReleaseError::ArchiveNotFound(key) => ApiError::not_found("sector archive", key),
-        SectorReleaseError::ArchiveEmpty => ApiError::bad_request("identifier", "ZIP is empty"),
+        SectorReleaseError::ArchiveEmpty => ApiError::bad_request("archive", "ZIP is empty"),
         SectorReleaseError::Conflict => ApiError::SectorReleaseConflict,
         SectorReleaseError::StorageUnavailable => ApiError::SectorStorageUnavailable,
         SectorReleaseError::Database(error) => error.into(),

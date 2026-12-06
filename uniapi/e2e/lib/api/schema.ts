@@ -1946,8 +1946,6 @@ export type components = {
             releases: components["schemas"]["SectorReleaseDto"][];
         };
         SectorReleaseSaveRequest: {
-            /** @description ZIP filename or stem under navdata/<client>/. Defaults to the version. */
-            identifier?: string | null;
             minimum_launcher_version?: string | null;
             minimum_version?: string | null;
             /** @description Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens. */
@@ -4684,7 +4682,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Release version or ZIP identifier already registered */
+            /** @description Release version already registered */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4747,13 +4745,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ZIP identifier already registered */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             500: components["responses"]["InternalServerError"];
             /** @description R2 is unavailable */
             503: {
@@ -4809,7 +4800,6 @@ export interface operations {
             };
             path: {
                 client: string;
-                /** @description Release version or legacy ZIP filename or stem */
                 version: string;
             };
             cookie?: never;

@@ -16,7 +16,7 @@ pub enum SectorReleaseError {
     ArchiveNotFound(String),
     #[error("sector archive is empty")]
     ArchiveEmpty,
-    #[error("a release already uses this version or ZIP identifier")]
+    #[error("a release already uses this version")]
     Conflict,
     #[error("sector archive storage is unavailable")]
     StorageUnavailable,
@@ -80,13 +80,12 @@ impl SectorReleaseService {
     pub async fn download(
         &self,
         client: &str,
-        reference: &str,
-        identifier: &str,
+        version: &str,
         keys: &[&str],
     ) -> Result<Url, SectorReleaseError> {
         let release = self
             .repository
-            .find(client, reference, identifier)
+            .find(client, version)
             .await?
             .filter(|release| {
                 release
@@ -103,7 +102,7 @@ impl SectorReleaseService {
         storage
             .download_url(
                 &release.config.client,
-                &release.config.identifier,
+                &release.config.version,
                 SystemTime::now(),
             )
             .map_err(|error| {
@@ -141,7 +140,7 @@ impl SectorReleaseService {
             .as_ref()
             .ok_or(SectorReleaseError::StorageUnavailable)?;
         let (size, sha256) = storage
-            .archive_metadata(&config.client, &config.identifier)
+            .archive_metadata(&config.client, &config.version)
             .await
             .map_err(|error| {
                 tracing::error!(%error, "failed to read sector archive");
@@ -150,7 +149,7 @@ impl SectorReleaseService {
             .ok_or_else(|| {
                 SectorReleaseError::ArchiveNotFound(format!(
                     "navdata/{}/{}.zip",
-                    config.client, config.identifier
+                    config.client, config.version
                 ))
             })?;
         if size == 0 {
