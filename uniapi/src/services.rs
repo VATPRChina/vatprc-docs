@@ -9,6 +9,7 @@ use crate::adapter::compat::CompatClient;
 use crate::adapter::discourse::DiscourseClient;
 use crate::adapter::email::EmailClient;
 use crate::adapter::moodle::MoodleClient;
+use crate::adapter::r2::R2DownloadSigner;
 use crate::adapter::smms::SmmsClient;
 use crate::modules::atc_application::service::AtcApplicationService;
 use crate::modules::atc_booking::service::AtcBookingService;
@@ -19,6 +20,7 @@ use crate::modules::controller::service::ControllerService;
 use crate::modules::event::service::{EventPositionLookup, EventService};
 use crate::modules::flight::service::FlightService;
 use crate::modules::navdata::service::NavdataService;
+use crate::modules::sector_release::service::SectorReleaseService;
 use crate::modules::sheet::service::SheetService;
 use crate::modules::training::service::{TrainingApplicationService, TrainingService};
 use crate::modules::user::service::access_token::AccessTokenService;
@@ -50,6 +52,7 @@ pub struct Services {
     image_storage: SmmsClient,
     moodle: MoodleClient,
     refresh_token: RefreshTokenService,
+    sector_release: SectorReleaseService,
     sheet: SheetService,
     training_application: TrainingApplicationService,
     training: TrainingService,
@@ -89,6 +92,13 @@ impl Services {
             compat_client.clone(),
         );
         let flight = FlightService::new(compat_client.clone(), navdata, user.clone());
+        let sector_signer = settings
+            .storage
+            .sector_r2
+            .as_ref()
+            .map(R2DownloadSigner::new)
+            .transpose()?;
+        let sector_release = SectorReleaseService::new(db.clone(), sector_signer);
         let sheet = SheetService::new(db.clone());
         let atc_application =
             AtcApplicationService::new(db.clone(), audit_log.clone(), user.clone(), sheet.clone());
@@ -148,6 +158,7 @@ impl Services {
             atc_position,
             event,
             flight,
+            sector_release,
             sheet,
             training,
             training_application,
@@ -252,6 +263,10 @@ impl Services {
 
     pub fn flight(&self) -> &FlightService {
         &self.flight
+    }
+
+    pub fn sector_release(&self) -> &SectorReleaseService {
+        &self.sector_release
     }
 
     pub fn sheet(&self) -> &SheetService {

@@ -6,6 +6,7 @@ pub mod controller;
 pub mod event;
 pub mod flight;
 pub mod navdata;
+pub mod sector_release;
 pub mod sheet;
 pub mod storage;
 pub mod training;

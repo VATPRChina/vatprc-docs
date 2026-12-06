@@ -29,6 +29,7 @@ use utoipa::{OpenApi, PartialSchema, ToSchema};
         (path = "/", api = crate::modules::sheet::route::ApiDoc),
         (path = "/", api = crate::modules::storage::route::ApiDoc),
         (path = "/", api = crate::modules::controller::route::sectors::ApiDoc),
+        (path = "/", api = crate::modules::sector_release::route::ApiDoc),
     ),
     modifiers(&SecurityAddon, &InternalServerErrorAddon),
     tags(
@@ -43,7 +44,7 @@ use utoipa::{OpenApi, PartialSchema, ToSchema};
         (name = "Internal", description = "Internal fallback endpoints"),
         (name = "Navdata", description = "Navigation data endpoints"),
         (name = "NOTAM", description = "NOTAM endpoints"),
-        (name = "Sectors", description = "Sector permission endpoints"),
+        (name = "Sectors", description = "Sector permissions and releases"),
         (name = "Session", description = "Current session endpoints"),
         (name = "Sheets", description = "Sheet definitions"),
         (name = "Storage", description = "File storage endpoints"),
