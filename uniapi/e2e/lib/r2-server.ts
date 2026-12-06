@@ -4,11 +4,14 @@ import { createServer } from "node:http";
 export const sectorZip = Buffer.from("504b0506000000000000000000000000000000000000", "hex");
 
 export async function startR2Server() {
-  const archives = new Set(["2612.1", "2612.1-test.4", "2612.1-test.5", "2612.1-test.3"]);
+  const archives = new Set(["2612.1", "2612.1-beta", "2612.4-beta", "2612.5-beta"]);
   const server = createServer((request, response) => {
     const url = new URL(request.url!, "http://127.0.0.1");
-    const object = /^\/sectors\/navdata\/[a-z0-9-]+\/([\w.-]+)\.zip$/.exec(url.pathname);
-    if (request.method !== "GET" || !url.searchParams.has("X-Amz-Signature")) {
+    const object = /^\/sectors\/navdata\/vatsys\/([\w.-]+)\.zip$/.exec(url.pathname);
+    const signed = request.headers.authorization?.startsWith("AWS4-HMAC-SHA256 Credential=test-access-key/");
+    if (request.method !== "GET" || url.search || !signed ||
+        !request.headers["x-amz-content-sha256"] || !request.headers["x-amz-date"] ||
+        !request.headers["user-agent"]?.startsWith("vatprc-uniapi/")) {
       response.writeHead(403).end();
     } else if (object?.[1] === "2612.3") {
       response.writeHead(200).end();

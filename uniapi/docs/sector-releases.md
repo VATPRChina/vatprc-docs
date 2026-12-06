@@ -1,8 +1,9 @@
 # Sector releases
 
 Store ZIPs in the private R2 bucket at `navdata/<client>/<version>.zip`.
-Use a lowercase radar client ID such as `vatsys` and a canonical launcher
-version such as `2612.1` or `2612.1-test.3`. Use the ZIP profiles' AIRAC and
+Use `vatsys` as the client. The version format is `AIRAC.VERSION` for stable
+releases and `AIRAC.VERSION-beta` for beta releases, for example
+`2612.1` and `2612.1-beta`. Use the ZIP profiles' AIRAC and
 revision for the release version so the launcher can verify the package
 during installation.
 
@@ -33,7 +34,7 @@ and obtain five-minute links at `GET /api/sectors/releases/{client}/{version}/do
 
 Both GET endpoints accept comma-separated beta keys in `X-VATPRC-Test-Keys`.
 The list includes every beta release matching any supplied key, and download
-requires one matching key for the requested beta.
+requires one matching key for the requested beta. Unmatched keys are ignored.
 
 `DELETE /api/sectors/releases/{client}/{version}` removes the metadata and
 prevents new links from being issued. The ZIP remains in R2, and previously

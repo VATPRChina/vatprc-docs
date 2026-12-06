@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { expect, inject, test as baseTest } from "vitest";
 import { getClient } from "../../lib/backend.js";
 import { sectorZip } from "../../lib/r2-server.js";
@@ -41,8 +41,8 @@ const integrity = {
 };
 
 test("registers, hides, signs, rotates and deletes a beta release", async ({ engineer, controller }) => {
-  const client = `test-${randomUUID().slice(0, 8)}`;
-  const version = "2612.1-test.3";
+  const client = "vatsys";
+  const version = "2612.1-beta";
   const params = { path: { client } };
   const item = { path: { client, version } };
   const stable = { version: "2612.1" };
@@ -55,6 +55,9 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
   expect((await engineer.GET(collection, { params })).response.status).toBe(403);
   const anonymous = await getClient();
   expect((await anonymous.GET(collection, { params })).response.status).toBe(401);
+  const unsupportedClient = { path: { client: "euroscope" } };
+  expect((await controller.GET(collection, { params: unsupportedClient })).response.status).toBe(400);
+  expect((await engineer.POST(collection, { params: unsupportedClient, body: stable })).response.status).toBe(400);
   const created = await engineer.POST(collection, { params, body: stable });
   expect(created.response.status).toBe(200);
   expect(created.data).toEqual({ ...stable, ...integrity });
@@ -80,8 +83,8 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
       expect(failed.response.status).toBe(status);
     }
 
-    const sameKey = { version: "2612.1-test.4", test_key: beta.test_key };
-    const otherKey = { version: "2612.1-test.5", test_key: "OTHER-EXAMPLE" };
+    const sameKey = { version: "2612.4-beta", test_key: beta.test_key };
+    const otherKey = { version: "2612.5-beta", test_key: "OTHER-EXAMPLE" };
     for (const release of [sameKey, otherKey]) {
       expect((await engineer.POST(collection, { params, body: release })).response.status).toBe(200);
     }
@@ -90,7 +93,6 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     expect(visible.data).toEqual({
       releases: [stable.version, version, sameKey.version, otherKey.version]
         .map((version) => ({ version, ...integrity })),
-      invalid_test_keys: ["TYPO"],
     });
 
     const authorized = await controller.GET(download, { params: item, headers });
@@ -131,7 +133,7 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     })).response.status).toBe(404);
   } finally {
     await engineer.DELETE(resource, { params: item });
-    for (const version of [stable.version, "2612.1-test.4", "2612.1-test.5"]) {
+    for (const version of [stable.version, "2612.4-beta", "2612.5-beta"]) {
       await engineer.DELETE(resource, { params: { path: { client, version } } });
     }
   }

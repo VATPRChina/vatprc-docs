@@ -15,7 +15,7 @@ use super::dto::{
 };
 use super::service::SectorReleaseError;
 
-pub(crate) const TEST_KEYS_HEADER: &str = "x-vatprc-test-keys";
+pub const TEST_KEYS_HEADER: &str = "x-vatprc-test-keys";
 
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
@@ -25,7 +25,7 @@ pub(crate) const TEST_KEYS_HEADER: &str = "x-vatprc-test-keys";
     update_sector_release,
     delete_sector_release
 ))]
-pub(crate) struct ApiDoc;
+pub struct ApiDoc;
 
 pub fn build_sector_release_routes() -> Router<Services> {
     Router::new()
@@ -52,7 +52,7 @@ async fn list_sector_releases(
 ) -> Result<impl IntoResponse, ApiError> {
     require_sector_permission(&services, current_user).await?;
     validate_client(&client)?;
-    let (releases, invalid_test_keys) = services
+    let releases = services
         .sector_release()
         .list(&client, &test_keys(&headers)?)
         .await?;
@@ -60,7 +60,6 @@ async fn list_sector_releases(
         [(header::CACHE_CONTROL, "no-store")],
         Json(SectorReleaseList {
             releases: releases.into_iter().map(SectorReleaseDto::from).collect(),
-            invalid_test_keys,
         }),
     ))
 }

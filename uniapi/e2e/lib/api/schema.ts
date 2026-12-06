@@ -1942,7 +1942,6 @@ export type components = {
             version: string;
         };
         SectorReleaseList: {
-            invalid_test_keys: string[];
             releases: components["schemas"]["SectorReleaseDto"][];
         };
         SectorReleaseSaveRequest: {
@@ -1950,7 +1949,7 @@ export type components = {
             minimum_version?: string | null;
             /** @description Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens. */
             test_key?: string | null;
-            /** @description Canonical launcher version such as 2612.1 or 2612.1-test.3. */
+            /** @description Canonical launcher version such as 2612.1 or 2612.1-beta. */
             version: string;
         };
         /** @enum {string} */

@@ -96,7 +96,7 @@ impl Services {
             .storage
             .sector_r2
             .as_ref()
-            .map(R2SectorStorage::new)
+            .map(|config| R2SectorStorage::new(http_client.clone(), config))
             .transpose()?;
         let sector_release = SectorReleaseService::new(db.clone(), sector_storage);
         let sheet = SheetService::new(db.clone());

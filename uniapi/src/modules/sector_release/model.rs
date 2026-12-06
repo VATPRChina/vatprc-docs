@@ -20,31 +20,12 @@ pub struct SectorReleaseConfig {
     pub test_key_hash: Option<Vec<u8>>,
 }
 
-pub fn valid_client(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 32
-        && value
-            .bytes()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-}
-
 pub fn valid_version(value: &str) -> bool {
-    static PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^[1-9][0-9]{3}(?:\.(0|[1-9][0-9]*))?(?:-test\.([1-9][0-9]*|0))?$").unwrap()
-    });
-    let Some(parts) = PATTERN.captures(value) else {
-        return false;
-    };
-    match (parts.get(1), parts.get(2)) {
-        (None, Some(_)) => return false,
-        (Some(revision), None) if revision.as_str() == "0" => return false,
-        _ => {}
-    }
-    parts
-        .iter()
-        .skip(1)
-        .flatten()
-        .all(|part| part.as_str().parse::<i32>().is_ok())
+    static PATTERN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[1-9][0-9]{3}\.(0|[1-9][0-9]*)(?:-beta)?$").unwrap());
+    PATTERN
+        .captures(value)
+        .is_some_and(|parts| parts[1].parse::<i32>().is_ok())
 }
 
 pub fn valid_launcher_version(value: &str) -> bool {
@@ -65,14 +46,15 @@ mod tests {
 
     #[test]
     fn accepts_canonical_launcher_versions_only() {
-        for version in ["2612", "2612.1", "2612.0-test.1", "2612.1-test.3"] {
+        for version in ["2612.0", "2612.1", "2612.0-beta", "2612.1-beta"] {
             assert!(valid_version(version), "{version}");
         }
         for version in [
-            "2612.0",
-            "2612-test.1",
+            "2612",
+            "2612-beta",
+            "2612.1-test.3",
             "2612.01",
-            "2612.1-test.01",
+            "2612.1-beta.1",
             "2612.2147483648",
             "../2612",
             "2612.1.zip",

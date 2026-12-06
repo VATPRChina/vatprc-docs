@@ -41,7 +41,7 @@ pub struct SectorReleaseService {
 }
 
 impl SectorReleaseService {
-    pub(crate) fn new(db: PgPool, storage: Option<R2SectorStorage>) -> Self {
+    pub fn new(db: PgPool, storage: Option<R2SectorStorage>) -> Self {
         Self {
             repository: SectorReleaseRepository(db),
             storage,
@@ -52,29 +52,19 @@ impl SectorReleaseService {
         &self,
         client: &str,
         keys: &[&str],
-    ) -> Result<(Vec<SectorRelease>, Vec<String>), sqlx::Error> {
+    ) -> Result<Vec<SectorRelease>, sqlx::Error> {
         let releases = self.repository.list(client).await?;
-        let keys: Vec<_> = keys.iter().map(|key| (*key, test_key_hash(key))).collect();
-        let invalid = keys
-            .iter()
-            .filter(|(_, hash)| {
-                !releases
-                    .iter()
-                    .any(|release| release.config.test_key_hash.as_ref() == Some(hash))
-            })
-            .map(|(key, _)| (*key).to_owned())
-            .collect();
-        let visible = releases
+        let hashes: Vec<_> = keys.iter().map(|key| test_key_hash(key)).collect();
+        Ok(releases
             .into_iter()
             .filter(|release| {
                 release
                     .config
                     .test_key_hash
                     .as_ref()
-                    .is_none_or(|hash| keys.iter().any(|(_, key)| key == hash))
+                    .is_none_or(|hash| hashes.contains(hash))
             })
-            .collect();
-        Ok((visible, invalid))
+            .collect())
     }
 
     pub async fn download(

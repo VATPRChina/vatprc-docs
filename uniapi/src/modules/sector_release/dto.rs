@@ -4,8 +4,7 @@ use utoipa::ToSchema;
 use crate::error::ApiError;
 
 use super::model::{
-    SectorRelease, SectorReleaseConfig, test_key_hash, valid_client, valid_launcher_version,
-    valid_version,
+    SectorRelease, SectorReleaseConfig, test_key_hash, valid_launcher_version, valid_version,
 };
 
 #[derive(Serialize, ToSchema)]
@@ -34,7 +33,6 @@ impl From<SectorRelease> for SectorReleaseDto {
 #[derive(Serialize, ToSchema)]
 pub struct SectorReleaseList {
     pub releases: Vec<SectorReleaseDto>,
-    pub invalid_test_keys: Vec<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -44,7 +42,7 @@ pub struct SectorDownloadUrl {
 
 #[derive(Deserialize, ToSchema)]
 pub struct SectorReleaseSaveRequest {
-    /// Canonical launcher version such as 2612.1 or 2612.1-test.3.
+    /// Canonical launcher version such as 2612.1 or 2612.1-beta.
     pub version: String,
     pub minimum_version: Option<String>,
     pub minimum_launcher_version: Option<String>,
@@ -63,7 +61,7 @@ impl SectorReleaseSaveRequest {
         {
             return Err(ApiError::bad_request(
                 "minimum_version",
-                "expected a canonical sector version",
+                "expected AIRAC.VERSION or AIRAC.VERSION-beta",
             ));
         }
         if self
@@ -76,7 +74,7 @@ impl SectorReleaseSaveRequest {
                 "expected a numeric launcher version",
             ));
         }
-        let test_key_hash = match (self.version.contains("-test."), self.test_key) {
+        let test_key_hash = match (self.version.ends_with("-beta"), self.test_key) {
             (false, None) => None,
             (true, Some(key))
                 if !key.is_empty()
@@ -105,11 +103,8 @@ impl SectorReleaseSaveRequest {
 }
 
 pub(super) fn validate_client(client: &str) -> Result<(), ApiError> {
-    if !valid_client(client) {
-        return Err(ApiError::bad_request(
-            "client",
-            "expected a lowercase radar client identifier",
-        ));
+    if client != "vatsys" {
+        return Err(ApiError::bad_request("client", "expected vatsys"));
     }
     Ok(())
 }
@@ -118,7 +113,7 @@ pub(super) fn validate_version(version: &str) -> Result<(), ApiError> {
     if !valid_version(version) {
         return Err(ApiError::bad_request(
             "version",
-            "expected a canonical sector version",
+            "expected AIRAC.VERSION or AIRAC.VERSION-beta",
         ));
     }
     Ok(())
