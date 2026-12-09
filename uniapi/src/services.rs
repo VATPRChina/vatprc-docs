@@ -6,6 +6,7 @@ use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
 use crate::adapter::compat::CompatClient;
+use crate::adapter::discord::DiscordEventClient;
 use crate::adapter::discourse::DiscourseClient;
 use crate::adapter::email::EmailClient;
 use crate::adapter::moodle::MoodleClient;
@@ -116,6 +117,7 @@ impl Services {
             user.clone(),
             atc_booking.clone(),
             controller.clone(),
+            DiscordEventClient::from_settings(&settings.discord)?,
         );
         let access_token = AccessTokenService::new(&settings.authentication.jwt);
         let refresh_token =

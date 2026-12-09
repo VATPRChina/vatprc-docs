@@ -2,11 +2,12 @@ import { DateTimeInput } from "../ui/datetime-input";
 import NoEventImage from "@/assets/no-event-image.svg";
 import { components } from "@/lib/api";
 import { $api, useUser } from "@/lib/client";
-import { promiseWithLog, wrapPromiseWithLog } from "@/lib/utils";
+import { promiseWithLog } from "@/lib/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ActionIcon, Alert, Button, Image, Modal, TextInput, Textarea } from "@mantine/core";
 import { Dropzone, IMAGE_MIME_TYPE } from "@mantine/dropzone";
 import { useDisclosure } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { addHours, formatISO, setMinutes, setSeconds } from "date-fns";
@@ -56,14 +57,22 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
     },
   });
   const { mutateAsync: update, error: updateError } = $api.useMutation("put", "/api/events/{id}", {
-    onSuccess: wrapPromiseWithLog(async () => {
+    onSuccess: (data) => {
       close();
+      if (data.discord_sync_failed) {
+        notifications.show({
+          color: "yellow",
+          message: t`Event saved. The Discord post could not be updated. Save again to retry.`,
+        });
+      }
       if (eventId) {
-        await queryClient.invalidateQueries(
-          $api.queryOptions("get", "/api/events/{id}", { params: { path: { id: eventId } } }),
+        promiseWithLog(
+          queryClient.invalidateQueries(
+            $api.queryOptions("get", "/api/events/{id}", { params: { path: { id: eventId } } }),
+          ),
         );
       }
-    }),
+    },
   });
   const now = formatISO(setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0));
   const form = useForm({

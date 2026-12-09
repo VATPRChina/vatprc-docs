@@ -104,6 +104,7 @@ pub struct Dcl {
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct Discord {
+    pub guild_id: Option<String>,
     #[serde(default)]
     pub enabled: bool,
     #[serde(default)]

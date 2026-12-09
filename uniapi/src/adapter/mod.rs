@@ -1,4 +1,5 @@
 pub mod compat;
+pub mod discord;
 pub mod discourse;
 pub mod email;
 pub mod moodle;

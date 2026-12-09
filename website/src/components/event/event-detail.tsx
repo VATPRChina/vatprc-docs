@@ -1,5 +1,7 @@
 import { AtcBookingWarning } from "./atc-booking-warning";
 import { DateTime } from "./datetime";
+import { EventDiscordPublish } from "./event-discord-publish";
+import { RequireRole } from "@/components/require-role";
 import { components } from "@/lib/api";
 import { $api } from "@/lib/client";
 import { Trans } from "@lingui/react/macro";
@@ -88,7 +90,24 @@ export const EventDetail: FC<{ eventId: string }> = ({ eventId }) => {
             <Trans>VATSIM</Trans>
           </a>
         )}
+        {event?.discord_link && (
+          <a
+            href={event.discord_link}
+            target="_blank"
+            rel="noreferrer"
+            className="text-(--mantine-color-anchor) hover:underline"
+          >
+            <Trans>Discord post</Trans>
+          </a>
+        )}
       </div>
+      {event && !event.discord_link && (
+        <RequireRole role="event-coordinator">
+          <div>
+            <EventDiscordPublish eventId={event.id} />
+          </div>
+        </RequireRole>
+      )}
       <div>{event?.description}</div>
     </div>
   );

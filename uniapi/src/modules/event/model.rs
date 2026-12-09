@@ -19,6 +19,7 @@ pub struct Event {
     pub community_link: Option<String>,
     pub vatsim_link: Option<String>,
     pub description: String,
+    pub discord_link: Option<String>,
 }
 
 #[derive(Debug, Clone)]

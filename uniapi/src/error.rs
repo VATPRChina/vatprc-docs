@@ -87,6 +87,10 @@ api_errors!(
         => "ATC application already exists",
     ApplicationCannotUpdate => StatusCode::CONFLICT
         => "ATC application cannot be updated at current status",
+    DiscordUnavailable => StatusCode::SERVICE_UNAVAILABLE
+        => "Discord event publishing is unavailable",
+    DiscordPostExists => StatusCode::CONFLICT
+        => "event already has a Discord post",
     EventLinkedAtcBooking => StatusCode::CONFLICT
         => "event-linked ATC bookings can only be changed through the event API",
     CannotCreateForOtherTrainer => StatusCode::FORBIDDEN
@@ -291,6 +295,14 @@ impl From<EventServiceError> for ApiError {
     fn from(error: EventServiceError) -> Self {
         tracing::error!("EventServiceError: {}", error);
         match error {
+            EventServiceError::DiscordUnavailable | EventServiceError::Discord(_) => {
+                ApiError::DiscordUnavailable
+            }
+            EventServiceError::DiscordPostExists => ApiError::DiscordPostExists,
+            EventServiceError::InvalidDiscordChannel => ApiError::bad_request(
+                "channel_id",
+                "select a channel available for event publishing",
+            ),
             EventServiceError::EventNotFound(id) => {
                 ApiError::not_found("event", ulid::Ulid::from(id).to_string())
             }

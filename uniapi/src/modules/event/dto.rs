@@ -61,6 +61,17 @@ impl TryFrom<EventSaveRequest> for EventSave {
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
+pub struct EventDiscordChannelDto {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Deserialize, utoipa::ToSchema)]
+pub struct PublishEventDiscordRequest {
+    pub channel_id: String,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct EventDto {
     pub id: String,
     pub created_at: DateTime<Utc>,
@@ -76,6 +87,9 @@ pub struct EventDto {
     pub community_link: Option<String>,
     pub vatsim_link: Option<String>,
     pub description: String,
+    pub discord_link: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discord_sync_failed: Option<bool>,
 }
 
 impl From<Event> for EventDto {
@@ -95,6 +109,8 @@ impl From<Event> for EventDto {
             community_link: event.community_link,
             vatsim_link: event.vatsim_link,
             description: event.description,
+            discord_link: event.discord_link,
+            discord_sync_failed: None,
         }
     }
 }

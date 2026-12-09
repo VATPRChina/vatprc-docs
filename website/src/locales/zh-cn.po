@@ -561,6 +561,12 @@ msgstr "差异"
 msgid "Direct leg"
 msgstr "直飞段"
 
+msgid "Discord channel"
+msgstr "Discord 频道"
+
+msgid "Discord post"
+msgstr "Discord 帖子"
+
 msgid "Division Director"
 msgstr "分部主席"
 
@@ -671,6 +677,9 @@ msgstr "活动协调员"
 
 msgid "Event end"
 msgstr "活动结束"
+
+msgid "Event saved. The Discord post could not be updated. Save again to retry."
+msgstr "活动已保存，Discord 帖子更新失败。请重新保存以重试。"
 
 msgid "Event Slot"
 msgstr "活动时段"
@@ -986,6 +995,9 @@ msgstr "移交协议书编辑"
 msgid "Loading"
 msgstr "正在加载"
 
+msgid "Loading Discord channels…"
+msgstr "正在加载 Discord 频道…"
+
 msgid "Loading events"
 msgstr "正在加载活动"
 
@@ -1114,6 +1126,9 @@ msgstr "无数据"
 
 msgid "no direct leg"
 msgstr "无直飞段"
+
+msgid "No Discord channels available"
+msgstr "没有可用的 Discord 频道"
 
 msgid "No fields."
 msgstr "没有字段。"
@@ -1295,6 +1310,12 @@ msgstr "晋升指引"
 msgid "Provision Moodle"
 msgstr "开通 Moodle"
 
+msgid "Publish"
+msgstr "发布"
+
+msgid "Publish to Discord"
+msgstr "发布到 Discord"
+
 msgid "Radar Coverage"
 msgstr "雷达覆盖范围"
 
@@ -1435,6 +1456,9 @@ msgstr "分段 {segmentNumber}"
 
 msgid "Select {callsign}"
 msgstr "选择 {callsign}"
+
+msgid "Select a channel"
+msgstr "选择频道"
 
 msgid "Select a radar or click its map marker"
 msgstr "选择雷达或点击地图上的站点"
