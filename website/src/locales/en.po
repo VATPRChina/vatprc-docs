@@ -561,6 +561,12 @@ msgstr "Diff"
 msgid "Direct leg"
 msgstr "Direct leg"
 
+msgid "Discord channel"
+msgstr "Discord channel"
+
+msgid "Discord post"
+msgstr "Discord post"
+
 msgid "Division Director"
 msgstr "Division Director"
 
@@ -671,6 +677,9 @@ msgstr "Event Coordinator"
 
 msgid "Event end"
 msgstr "Event end"
+
+msgid "Event saved. The Discord post could not be updated. Save again to retry."
+msgstr "Event saved. The Discord post could not be updated. Save again to retry."
 
 msgid "Event Slot"
 msgstr "Event Slot"
@@ -986,6 +995,9 @@ msgstr "LOA Editor"
 msgid "Loading"
 msgstr "Loading"
 
+msgid "Loading Discord channels…"
+msgstr "Loading Discord channels…"
+
 msgid "Loading events"
 msgstr "Loading events"
 
@@ -1114,6 +1126,9 @@ msgstr "No data"
 
 msgid "no direct leg"
 msgstr "no direct leg"
+
+msgid "No Discord channels available"
+msgstr "No Discord channels available"
 
 msgid "No fields."
 msgstr "No fields."
@@ -1295,6 +1310,12 @@ msgstr "Progression Guide"
 msgid "Provision Moodle"
 msgstr "Provision Moodle"
 
+msgid "Publish"
+msgstr "Publish"
+
+msgid "Publish to Discord"
+msgstr "Publish to Discord"
+
 msgid "Radar Coverage"
 msgstr "Radar Coverage"
 
@@ -1435,6 +1456,9 @@ msgstr "Segment {segmentNumber}"
 
 msgid "Select {callsign}"
 msgstr "Select {callsign}"
+
+msgid "Select a channel"
+msgstr "Select a channel"
 
 msgid "Select a radar or click its map marker"
 msgstr "Select a radar or click its map marker"

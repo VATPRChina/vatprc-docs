@@ -1,9 +1,13 @@
+use crate::adapter::discord::{DiscordEventClient, post_was_deleted};
 use crate::modules::atc_booking::model::{AtcBookingSave, EventAtcBooking};
 use crate::modules::controller::service::ControllerService;
 use chrono::{DateTime, Utc};
 use futures::future::try_join_all;
+use serenity::all::{ChannelId, GuildChannel};
 use sqlx::PgPool;
 use std::collections::HashMap;
+use std::time::Duration;
+use tokio::time::timeout;
 use uuid::Uuid;
 
 use crate::modules::atc_booking::service::AtcBookingService;
@@ -75,6 +79,8 @@ impl EventPositionLookup {
     }
 }
 
+const DISCORD_TIMEOUT: Duration = Duration::from_secs(15);
+
 #[derive(Clone)]
 pub struct EventService {
     db: PgPool,
@@ -82,6 +88,7 @@ pub struct EventService {
     user: UserService,
     atc_booking: AtcBookingService,
     controller: ControllerService,
+    discord: Option<DiscordEventClient>,
 }
 
 impl EventService {
@@ -91,6 +98,7 @@ impl EventService {
         user: UserService,
         atc_booking: AtcBookingService,
         controller: ControllerService,
+        discord: Option<DiscordEventClient>,
     ) -> Self {
         Self {
             db,
@@ -98,6 +106,7 @@ impl EventService {
             user,
             atc_booking,
             controller,
+            discord,
         }
     }
 
@@ -142,17 +151,29 @@ impl EventService {
         id: Uuid,
         event: EventSave,
         operated_by: Uuid,
-    ) -> Result<Event, EventServiceError> {
+    ) -> Result<(Event, bool), EventServiceError> {
         let mut transaction = self.db.begin().await?;
         let before = (&mut *transaction)
             .find_event_by_id_for_update(id)
             .await?
             .ok_or(EventServiceError::EventNotFound(id))?;
-        let event = (&mut *transaction)
+        let mut event = (&mut *transaction)
             .update_event(id, event)
             .await?
             .ok_or(EventServiceError::EventNotFound(id))?;
         transaction.commit().await?;
+
+        let mut discord_sync_failed = false;
+        if event.discord_link.is_some() {
+            match self.sync_discord_post(id).await {
+                Ok(link) => event.discord_link = link,
+                Err(error) => {
+                    tracing::warn!(%id, %error, "event saved but Discord post update failed");
+                    discord_sync_failed = true;
+                }
+            }
+        }
+
         self.audit_log
             .record(
                 AuditLogEntity::Event(event.id),
@@ -161,7 +182,107 @@ impl EventService {
                 Some(&event),
             )
             .await?;
+        Ok((event, discord_sync_failed))
+    }
+
+    pub async fn discord_channels(&self) -> Result<Vec<GuildChannel>, EventServiceError> {
+        let Some(discord) = &self.discord else {
+            return Ok(Vec::new());
+        };
+        Ok(timeout(DISCORD_TIMEOUT, discord.channels())
+            .await
+            .map_err(anyhow::Error::from)?
+            .map_err(anyhow::Error::from)?)
+    }
+
+    pub async fn publish_to_discord(
+        &self,
+        id: Uuid,
+        channel_id: ChannelId,
+        operated_by: Uuid,
+    ) -> Result<Event, EventServiceError> {
+        let discord = self
+            .discord
+            .as_ref()
+            .ok_or(EventServiceError::DiscordUnavailable)?;
+        self.ensure_event(id).await?;
+        let channel = self
+            .discord_channels()
+            .await?
+            .into_iter()
+            .find(|channel| channel.id == channel_id)
+            .ok_or(EventServiceError::InvalidDiscordChannel)?;
+
+        let mut transaction = self.db.begin().await?;
+        let before = (&mut *transaction)
+            .find_event_by_id_for_update(id)
+            .await?
+            .ok_or(EventServiceError::EventNotFound(id))?;
+        if before.discord_link.is_some() {
+            return Err(EventServiceError::DiscordPostExists);
+        }
+
+        let link = timeout(DISCORD_TIMEOUT, discord.publish(&channel, &before))
+            .await
+            .map_err(anyhow::Error::from)?
+            .map_err(anyhow::Error::from)?;
+        if let Err(error) = (&mut *transaction).set_discord_link(id, Some(&link)).await {
+            if let Err(cleanup) = timeout(DISCORD_TIMEOUT, discord.discard(&link))
+                .await
+                .map_err(anyhow::Error::from)
+                .and_then(|result| result)
+            {
+                tracing::error!(%id, %link, %cleanup, "could not remove Discord post after link write failed");
+            }
+            return Err(error.into());
+        }
+        transaction.commit().await.inspect_err(|error| {
+            tracing::error!(%id, %link, %error, "could not confirm Discord post link was committed");
+        })?;
+
+        let event = Event {
+            discord_link: Some(link),
+            ..before.clone()
+        };
+        self.audit_log
+            .record(
+                AuditLogEntity::Event(id),
+                operated_by,
+                Some(&before),
+                Some(&event),
+            )
+            .await?;
         Ok(event)
+    }
+
+    async fn sync_discord_post(&self, id: Uuid) -> Result<Option<String>, EventServiceError> {
+        let discord = self
+            .discord
+            .as_ref()
+            .ok_or(EventServiceError::DiscordUnavailable)?;
+        // Read the latest committed snapshot under the same row lock used by publishing and edits.
+        let mut transaction = self.db.begin().await?;
+        let event = (&mut *transaction)
+            .find_event_by_id_for_update(id)
+            .await?
+            .ok_or(EventServiceError::EventNotFound(id))?;
+        let Some(link) = event.discord_link.as_deref() else {
+            return Ok(None);
+        };
+        match timeout(DISCORD_TIMEOUT, discord.update(link, &event))
+            .await
+            .map_err(anyhow::Error::from)?
+        {
+            Ok(()) => {}
+            Err(error) if post_was_deleted(&error) => {
+                (&mut *transaction).set_discord_link(id, None).await?;
+                transaction.commit().await?;
+                return Ok(None);
+            }
+            Err(error) => return Err(error.into()),
+        }
+        transaction.commit().await?;
+        Ok(event.discord_link)
     }
 
     pub async fn create_airspace(
@@ -639,6 +760,14 @@ impl From<&EventAtcPosition> for AtcBookingSave {
 
 #[derive(Debug, thiserror::Error)]
 pub enum EventServiceError {
+    #[error("Discord event publishing is unavailable")]
+    DiscordUnavailable,
+    #[error("event already has a Discord post")]
+    DiscordPostExists,
+    #[error("channel is unavailable for event publishing")]
+    InvalidDiscordChannel,
+    #[error("Discord request failed: {0}")]
+    Discord(#[from] anyhow::Error),
     #[error("event {0} not found")]
     EventNotFound(Uuid),
     #[error("event slot {0} not found")]

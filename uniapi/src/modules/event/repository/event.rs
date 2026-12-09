@@ -23,6 +23,8 @@ pub(crate) trait EventRepository<'executor> {
 
     async fn find_event_by_id_for_update(self, id: Uuid) -> Result<Option<Event>, sqlx::Error>;
 
+    async fn set_discord_link(self, id: Uuid, link: Option<&str>) -> Result<(), sqlx::Error>;
+
     async fn update_event(self, id: Uuid, event: EventSave) -> Result<Option<Event>, sqlx::Error>;
 }
 
@@ -35,7 +37,7 @@ where
             r#"
         SELECT id, created_at, updated_at, title, title_en, start_at, end_at,
                start_booking_at, end_booking_at, start_atc_booking_at, image_url,
-               community_link, vatsim_link, description
+               community_link, vatsim_link, description, discord_link
         FROM public.event
         WHERE (is_approved = TRUE OR is_approved IS NULL)
           AND now() < end_at
@@ -54,7 +56,7 @@ where
             r#"
         SELECT id, created_at, updated_at, title, title_en, start_at, end_at,
                start_booking_at, end_booking_at, start_atc_booking_at, image_url,
-               community_link, vatsim_link, description
+               community_link, vatsim_link, description, discord_link
         FROM public.event
         WHERE (is_approved = TRUE OR is_approved IS NULL)
           AND start_at < now()
@@ -73,7 +75,7 @@ where
             r#"
         SELECT id, created_at, updated_at, title, title_en, start_at, end_at,
                start_booking_at, end_booking_at, start_atc_booking_at, image_url,
-               community_link, vatsim_link, description
+               community_link, vatsim_link, description, discord_link
         FROM public.event
         WHERE id = $1
         "#,
@@ -119,7 +121,7 @@ where
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         RETURNING id, created_at, updated_at, title, title_en, start_at, end_at,
                   start_booking_at, end_booking_at, start_atc_booking_at, image_url,
-                  community_link, vatsim_link, description
+                  community_link, vatsim_link, description, discord_link
         "#,
         )
         .bind(Uuid::from(Ulid::generate()))
@@ -142,7 +144,7 @@ where
             r#"
         SELECT id, created_at, updated_at, title, title_en, start_at, end_at,
                start_booking_at, end_booking_at, start_atc_booking_at, image_url,
-               community_link, vatsim_link, description
+               community_link, vatsim_link, description, discord_link
         FROM public.event
         WHERE id = $1
         FOR UPDATE
@@ -152,6 +154,15 @@ where
         .fetch_optional(self)
         .await
     }
+    async fn set_discord_link(self, id: Uuid, link: Option<&str>) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE public.event SET discord_link = $2 WHERE id = $1")
+            .bind(id)
+            .bind(link)
+            .execute(self)
+            .await?;
+        Ok(())
+    }
+
     async fn update_event(self, id: Uuid, event: EventSave) -> Result<Option<Event>, sqlx::Error> {
         tracing::info!(
             operation = "update",
@@ -177,7 +188,7 @@ where
         WHERE id = $1
         RETURNING id, created_at, updated_at, title, title_en, start_at, end_at,
                   start_booking_at, end_booking_at, start_atc_booking_at, image_url,
-                  community_link, vatsim_link, description
+                  community_link, vatsim_link, description, discord_link
         "#,
         )
         .bind(id)

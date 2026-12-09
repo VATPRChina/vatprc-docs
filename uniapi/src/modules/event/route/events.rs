@@ -1,22 +1,35 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use serenity::all::ChannelId;
 use ulid::Ulid;
 
-use crate::error::ApiError;
-use crate::modules::event::dto::{EventDto, EventSaveRequest, ListPastQuery};
+use crate::error::{ApiError, ProblemDetails};
+use crate::modules::event::dto::{
+    EventDiscordChannelDto, EventDto, EventSaveRequest, ListPastQuery, PublishEventDiscordRequest,
+};
 use crate::modules::user::middleware::CurrentUser;
 use crate::modules::user::model::UserRole;
 use crate::services::Services;
 
 #[derive(utoipa::OpenApi)]
-#[openapi(paths(list_events, list_past_events, create_event, get_event, update_event))]
+#[openapi(paths(
+    list_events,
+    list_past_events,
+    create_event,
+    get_event,
+    update_event,
+    list_discord_channels,
+    publish_to_discord
+))]
 pub(crate) struct ApiDoc;
 
 pub fn build_event_routes() -> Router<Services> {
     Router::new()
         .route("/", get(list_events))
         .route("/past", get(list_past_events))
+        .route("/discord/channels", get(list_discord_channels))
+        .route("/{eid}/discord", post(publish_to_discord))
         .route("/{eid}", get(get_event))
         .route("/", post(create_event))
         .route("/{eid}", put(update_event))
@@ -97,10 +110,78 @@ async fn update_event(
     current_user.require_role(UserRole::EventCoordinator)?;
     let operated_by = current_user.user_id.ok_or(ApiError::Unauthorized)?;
     let id = eid.parse::<Ulid>()?.into();
-    let event = services
+    let (event, discord_sync_failed) = services
         .event()
         .update(id, request.try_into()?, operated_by)
         .await?;
 
+    let mut response = EventDto::from(event);
+    response.discord_sync_failed = discord_sync_failed.then_some(true);
+    Ok(Json(response))
+}
+
+#[utoipa::path(
+    get,
+    path = "api/events/discord/channels",
+    tag = "Events",
+    security(("oauth2" = [])),
+    responses(
+        (status = 200, description = "Available Discord channels", body = Vec<EventDiscordChannelDto>),
+        (status = 403, body = ProblemDetails),
+        (status = 503, body = ProblemDetails),
+    )
+)]
+async fn list_discord_channels(
+    State(services): State<Services>,
+    current_user: CurrentUser,
+) -> Result<Json<Vec<EventDiscordChannelDto>>, ApiError> {
+    current_user.require_role(UserRole::EventCoordinator)?;
+    Ok(Json(
+        services
+            .event()
+            .discord_channels()
+            .await?
+            .into_iter()
+            .map(|channel| EventDiscordChannelDto {
+                id: channel.id.to_string(),
+                name: channel.name,
+            })
+            .collect(),
+    ))
+}
+
+#[utoipa::path(
+    post,
+    path = "api/events/{id}/discord",
+    tag = "Events",
+    security(("oauth2" = [])),
+    params(("id" = String, Path, description = "Event ULID")),
+    request_body = PublishEventDiscordRequest,
+    responses(
+        (status = 200, description = "Event with the published Discord link", body = EventDto),
+        (status = 400, body = ProblemDetails),
+        (status = 403, body = ProblemDetails),
+        (status = 404, body = ProblemDetails),
+        (status = 409, body = ProblemDetails),
+        (status = 503, body = ProblemDetails),
+    )
+)]
+async fn publish_to_discord(
+    State(services): State<Services>,
+    current_user: CurrentUser,
+    Path(eid): Path<String>,
+    Json(request): Json<PublishEventDiscordRequest>,
+) -> Result<Json<EventDto>, ApiError> {
+    current_user.require_role(UserRole::EventCoordinator)?;
+    let operated_by = current_user.user_id.ok_or(ApiError::Unauthorized)?;
+    let id = eid.parse::<Ulid>()?.into();
+    let channel_id = request
+        .channel_id
+        .parse::<ChannelId>()
+        .map_err(|_| ApiError::bad_request("channel_id", "invalid Discord channel ID"))?;
+    let event = services
+        .event()
+        .publish_to_discord(id, channel_id, operated_by)
+        .await?;
     Ok(Json(EventDto::from(event)))
 }

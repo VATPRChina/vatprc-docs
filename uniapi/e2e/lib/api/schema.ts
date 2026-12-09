@@ -580,6 +580,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/events/discord/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_discord_channels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/past": {
         parameters: {
             query?: never;
@@ -734,6 +750,22 @@ export type paths = {
         get: operations["list_event_audit_logs_by_event"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{id}/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publish_to_discord"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1624,11 +1656,17 @@ export type components = {
             user?: null | components["schemas"]["UserDto"];
             user_id: string;
         };
+        EventDiscordChannelDto: {
+            id: string;
+            name: string;
+        };
         EventDto: {
             community_link?: string | null;
             /** Format: date-time */
             created_at: string;
             description: string;
+            discord_link?: string | null;
+            discord_sync_failed?: boolean | null;
             /** Format: date-time */
             end_at: string;
             /** Format: date-time */
@@ -1853,6 +1891,9 @@ export type components = {
             status: number;
             title: string;
             type: string;
+        };
+        PublishEventDiscordRequest: {
+            channel_id: string;
         };
         RouteAmendment: {
             kind: string;
@@ -2417,6 +2458,111 @@ export interface operations {
                 };
             };
             500: components["responses"]["InternalServerError"];
+        };
+    };
+    list_discord_channels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available Discord channels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDiscordChannelDto"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    publish_to_discord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Event ULID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishEventDiscordRequest"];
+            };
+        };
+        responses: {
+            /** @description Event with the published Discord link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     update_application: {
