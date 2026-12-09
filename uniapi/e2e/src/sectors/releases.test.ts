@@ -71,7 +71,13 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     test_key: "BETA-EXAMPLE",
   };
 
-  expect((await controller.POST(collection, upload(stable))).response.status).toBe(403);
+  // The API can reject this request before Node finishes writing a multipart body.
+  const forbidden = await controller.POST(collection, {
+    ...upload(stable),
+    headers: { "Content-Type": "multipart/form-data; boundary=release" },
+    bodySerializer: () => undefined,
+  });
+  expect(forbidden.response.status).toBe(403);
   expect((await engineer.GET(collection, { params })).response.status).toBe(403);
   const anonymous = await getClient();
   expect((await anonymous.GET(collection, { params })).response.status).toBe(401);
