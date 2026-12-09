@@ -1952,6 +1952,13 @@ export type components = {
             /** @description Canonical launcher version such as 2612.1 or 2612.1-beta. */
             version: string;
         };
+        SectorReleaseUpload: components["schemas"]["SectorReleaseSaveRequest"] & {
+            /**
+             * Format: binary
+             * @description Release ZIP, up to 64 MiB.
+             */
+            archive: string;
+        };
         /** @enum {string} */
         SegmentKind: "mainland" | "international";
         SegmentRouteMatches: {
@@ -4647,7 +4654,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SectorReleaseSaveRequest"];
+                "multipart/form-data": components["schemas"]["SectorReleaseUpload"];
             };
         };
         responses: {
@@ -4660,41 +4667,60 @@ export interface operations {
                     "application/json": components["schemas"]["SectorReleaseDto"];
                 };
             };
-            /** @description Invalid release metadata or empty ZIP */
+            /** @description Invalid release metadata or ZIP */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Sign-in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Software engineer role required */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-            /** @description ZIP not found in R2 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
-                content?: never;
             };
             /** @description Release version already registered */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description ZIP exceeds 64 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             500: components["responses"]["InternalServerError"];
-            /** @description R2 is unavailable */
+            /** @description Release storage is unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

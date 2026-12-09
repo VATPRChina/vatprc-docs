@@ -79,6 +79,8 @@ api_errors!(
 
     SectorReleaseConflict => StatusCode::CONFLICT
         => "a sector release already uses this version",
+    SectorArchiveTooLarge => StatusCode::PAYLOAD_TOO_LARGE
+        => "the sector archive exceeds the 64 MiB upload limit",
     SectorStorageUnavailable => StatusCode::SERVICE_UNAVAILABLE
         => "sector archive storage is unavailable",
     TrainingApplicationAlreadyAccepted => StatusCode::CONFLICT

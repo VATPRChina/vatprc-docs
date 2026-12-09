@@ -969,6 +969,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/sectors/releases/{client}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["list_sector_releases"];
+    put?: never;
+    post: operations["create_sector_release"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/sectors/releases/{client}/{version}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["update_sector_release"];
+    post?: never;
+    delete: operations["delete_sector_release"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/sectors/releases/{client}/{version}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["get_sector_download_url"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/session": {
     parameters: {
       query?: never;
@@ -1753,9 +1801,38 @@ export interface components {
       title: string;
       type: string;
     };
+    SectorDownloadUrl: {
+      url: string;
+    };
     SectorPermissionResponse: {
       has_permission: boolean;
       sector_type: string;
+    };
+    SectorReleaseDto: {
+      minimum_launcher_version?: string | null;
+      minimum_version?: string | null;
+      sha256: string;
+      /** Format: int64 */
+      size: number;
+      version: string;
+    };
+    SectorReleaseList: {
+      releases: components["schemas"]["SectorReleaseDto"][];
+    };
+    SectorReleaseSaveRequest: {
+      minimum_launcher_version?: string | null;
+      minimum_version?: string | null;
+      /** @description Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens. */
+      test_key?: string | null;
+      /** @description Canonical launcher version such as 2612.1 or 2612.1-beta. */
+      version: string;
+    };
+    SectorReleaseUpload: components["schemas"]["SectorReleaseSaveRequest"] & {
+      /**
+       * Format: binary
+       * @description Release ZIP, up to 64 MiB.
+       */
+      archive: string;
     };
     SegmentDto: {
       enroute_initial_fix: string;
@@ -4272,6 +4349,274 @@ export interface operations {
         };
       };
       500: components["responses"]["InternalServerError"];
+    };
+  };
+  list_sector_releases: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Comma-separated beta keys */
+        "X-VATPRC-Test-Keys"?: string | null;
+      };
+      path: {
+        client: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Releases visible to the caller */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SectorReleaseList"];
+        };
+      };
+      /** @description Sign-in required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sector permission required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  create_sector_release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        client: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["SectorReleaseUpload"];
+      };
+    };
+    responses: {
+      /** @description Release registered by a software engineer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SectorReleaseDto"];
+        };
+      };
+      /** @description Invalid release metadata or ZIP */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ProblemDetails"];
+        };
+      };
+      /** @description Sign-in required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ProblemDetails"];
+        };
+      };
+      /** @description Software engineer role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ProblemDetails"];
+        };
+      };
+      /** @description Release version already registered */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ProblemDetails"];
+        };
+      };
+      /** @description ZIP exceeds 64 MiB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ProblemDetails"];
+        };
+      };
+      500: components["responses"]["InternalServerError"];
+      /** @description Release storage is unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ProblemDetails"];
+        };
+      };
+    };
+  };
+  update_sector_release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        client: string;
+        version: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SectorReleaseSaveRequest"];
+      };
+    };
+    responses: {
+      /** @description Release metadata replaced by a software engineer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SectorReleaseDto"];
+        };
+      };
+      /** @description Invalid release metadata or empty ZIP */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Software engineer role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Release or ZIP not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      500: components["responses"]["InternalServerError"];
+      /** @description R2 is unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  delete_sector_release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        client: string;
+        version: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Release metadata removed; the R2 object is retained */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Software engineer role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Release not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  get_sector_download_url: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Comma-separated beta keys */
+        "X-VATPRC-Test-Keys"?: string | null;
+      };
+      path: {
+        client: string;
+        version: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description R2 download URL valid for five minutes */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SectorDownloadUrl"];
+        };
+      };
+      /** @description Sign-in required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Sector permission required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Release is unavailable to the caller */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      500: components["responses"]["InternalServerError"];
+      /** @description Download signing unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   get_current: {
