@@ -1,7 +1,10 @@
-use std::time::SystemTime;
+use std::{io::Cursor, time::SystemTime};
 
+use axum::body::Bytes;
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use url::Url;
+use zip::ZipArchive;
 
 use crate::adapter::r2::R2SectorStorage;
 
@@ -16,6 +19,8 @@ pub enum SectorReleaseError {
     ArchiveNotFound(String),
     #[error("sector archive is empty")]
     ArchiveEmpty,
+    #[error("sector archive is not a valid ZIP")]
+    InvalidArchive,
     #[error("a release already uses this version")]
     Conflict,
     #[error("sector archive storage is unavailable")]
@@ -104,9 +109,56 @@ impl SectorReleaseService {
     pub async fn create(
         &self,
         config: SectorReleaseConfig,
+        archive: Bytes,
     ) -> Result<SectorRelease, SectorReleaseError> {
-        let release = self.read_archive(config).await?;
-        self.repository.create(&release).await?;
+        let storage = self
+            .storage
+            .as_ref()
+            .ok_or(SectorReleaseError::StorageUnavailable)?;
+        let (size, sha256) = tokio::task::spawn_blocking({
+            let archive = archive.clone();
+            move || {
+                if archive.is_empty()
+                    || ZipArchive::new(Cursor::new(&archive))
+                        .map_err(|_| SectorReleaseError::InvalidArchive)?
+                        .is_empty()
+                {
+                    return Err(SectorReleaseError::ArchiveEmpty);
+                }
+                let sha256 = Sha256::digest(&archive)
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect();
+                Ok((archive.len() as i64, sha256))
+            }
+        })
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "failed to validate sector archive");
+            SectorReleaseError::InvalidArchive
+        })??;
+        let release = SectorRelease {
+            config,
+            size,
+            sha256,
+        };
+
+        // Reserve the version before writing its object and publish only after R2 accepts it.
+        let mut transaction = self.repository.0.begin().await?;
+        SectorReleaseRepository::create(&mut transaction, &release).await?;
+        storage
+            .upload(
+                &release.config.client,
+                &release.config.version,
+                archive,
+                &release.sha256,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "failed to upload sector archive");
+                SectorReleaseError::StorageUnavailable
+            })?;
+        transaction.commit().await?;
         Ok(release)
     }
 
@@ -114,10 +166,14 @@ impl SectorReleaseService {
         &self,
         config: SectorReleaseConfig,
     ) -> Result<SectorRelease, SectorReleaseError> {
-        let release = self.read_archive(config).await?;
-        if !self.repository.update(&release).await? {
+        let mut transaction = self.repository.0.begin().await?;
+        if !SectorReleaseRepository::lock(&mut transaction, &config.client, &config.version).await?
+        {
             return Err(SectorReleaseError::NotFound);
         }
+        let release = self.read_archive(config).await?;
+        SectorReleaseRepository::update(&mut transaction, &release).await?;
+        transaction.commit().await?;
         Ok(release)
     }
 

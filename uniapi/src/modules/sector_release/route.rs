@@ -1,17 +1,17 @@
-use axum::extract::{Path, State};
+use axum::extract::{DefaultBodyLimit, Multipart, Path, State, multipart::MultipartRejection};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::{Json, Router};
 
-use crate::error::ApiError;
+use crate::error::{ApiError, ProblemDetails};
 use crate::modules::user::middleware::CurrentUser;
 use crate::modules::user::model::UserRole;
 use crate::services::Services;
 
 use super::dto::{
-    SectorDownloadUrl, SectorReleaseDto, SectorReleaseList, SectorReleaseSaveRequest,
-    validate_client, validate_version,
+    MAX_ARCHIVE_BYTES, SectorDownloadUrl, SectorReleaseDto, SectorReleaseList,
+    SectorReleaseSaveRequest, SectorReleaseUpload, validate_client, validate_version,
 };
 use super::service::SectorReleaseError;
 
@@ -31,7 +31,10 @@ pub fn build_sector_release_routes() -> Router<Services> {
     Router::new()
         .route(
             "/{client}",
-            get(list_sector_releases).post(create_sector_release),
+            get(list_sector_releases).merge(
+                axum::routing::post(create_sector_release)
+                    .layer(DefaultBodyLimit::max(MAX_ARCHIVE_BYTES + 1024 * 1024)),
+            ),
         )
         .route(
             "/{client}/{version}",
@@ -90,25 +93,29 @@ async fn get_sector_download_url(
 }
 
 #[utoipa::path(post, path = "api/sectors/releases/{client}", tag = "Sectors", security(("oauth2" = [])),
-    params(("client" = String, Path)), request_body = SectorReleaseSaveRequest,
+    params(("client" = String, Path)), request_body(content = SectorReleaseUpload, content_type = "multipart/form-data"),
     responses((status = 200, description = "Release registered by a software engineer", body = SectorReleaseDto),
-              (status = 400, description = "Invalid release metadata or empty ZIP"),
-              (status = 403, description = "Software engineer role required"),
-              (status = 404, description = "ZIP not found in R2"),
-              (status = 409, description = "Release version already registered"),
-              (status = 503, description = "R2 is unavailable")))]
+              (status = 400, description = "Invalid release metadata or ZIP", body = ProblemDetails, content_type = "application/problem+json"),
+              (status = 401, description = "Sign-in required", body = ProblemDetails, content_type = "application/problem+json"),
+              (status = 403, description = "Software engineer role required", body = ProblemDetails, content_type = "application/problem+json"),
+              (status = 409, description = "Release version already registered", body = ProblemDetails, content_type = "application/problem+json"),
+              (status = 413, description = "ZIP exceeds 64 MiB", body = ProblemDetails, content_type = "application/problem+json"),
+              (status = 503, description = "Release storage is unavailable", body = ProblemDetails, content_type = "application/problem+json")))]
 async fn create_sector_release(
     State(services): State<Services>,
     current_user: CurrentUser,
     Path(client): Path<String>,
-    Json(request): Json<SectorReleaseSaveRequest>,
+    multipart: Result<Multipart, MultipartRejection>,
 ) -> Result<Json<SectorReleaseDto>, ApiError> {
     current_user.require_role(UserRole::SoftwareEngineer)?;
-    let config = request.into_config(client.clone())?;
+    let multipart = multipart
+        .map_err(|_| ApiError::bad_request("multipart", "expected multipart/form-data"))?;
+    let upload = SectorReleaseUpload::from_multipart(multipart).await?;
+    let config = upload.metadata.into_config(client.clone())?;
     let version = config.version.clone();
     let release = services
         .sector_release()
-        .create(config)
+        .create(config, upload.archive)
         .await
         .map_err(|error| release_error(error, &client, &version))?;
     Ok(Json(release.into()))
@@ -192,6 +199,7 @@ fn release_error(error: SectorReleaseError, client: &str, version: &str) -> ApiE
         }
         SectorReleaseError::ArchiveNotFound(key) => ApiError::not_found("sector archive", key),
         SectorReleaseError::ArchiveEmpty => ApiError::bad_request("archive", "ZIP is empty"),
+        SectorReleaseError::InvalidArchive => ApiError::bad_request("archive", "invalid ZIP file"),
         SectorReleaseError::Conflict => ApiError::SectorReleaseConflict,
         SectorReleaseError::StorageUnavailable => ApiError::SectorStorageUnavailable,
         SectorReleaseError::Database(error) => error.into(),

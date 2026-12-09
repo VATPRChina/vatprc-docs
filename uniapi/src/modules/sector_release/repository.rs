@@ -1,4 +1,4 @@
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 
 use super::model::SectorRelease;
 
@@ -25,7 +25,10 @@ impl SectorReleaseRepository {
             .await
     }
 
-    pub(super) async fn create(&self, release: &SectorRelease) -> Result<(), sqlx::Error> {
+    pub(super) async fn create(
+        transaction: &mut Transaction<'_, Postgres>,
+        release: &SectorRelease,
+    ) -> Result<(), sqlx::Error> {
         sqlx::query(
             "INSERT INTO sector_release
              (client, version, size, sha256, minimum_version, minimum_launcher_version, test_key_hash)
@@ -38,13 +41,31 @@ impl SectorReleaseRepository {
         .bind(&release.config.minimum_version)
         .bind(&release.config.minimum_launcher_version)
         .bind(&release.config.test_key_hash)
-        .execute(&self.0)
+        .execute(&mut **transaction)
         .await?;
         Ok(())
     }
 
-    pub(super) async fn update(&self, release: &SectorRelease) -> Result<bool, sqlx::Error> {
-        let result = sqlx::query(
+    pub(super) async fn lock(
+        transaction: &mut Transaction<'_, Postgres>,
+        client: &str,
+        version: &str,
+    ) -> Result<bool, sqlx::Error> {
+        let row = sqlx::query(
+            "SELECT 1 FROM sector_release WHERE client = $1 AND version = $2 FOR UPDATE",
+        )
+        .bind(client)
+        .bind(version)
+        .fetch_optional(&mut **transaction)
+        .await?;
+        Ok(row.is_some())
+    }
+
+    pub(super) async fn update(
+        transaction: &mut Transaction<'_, Postgres>,
+        release: &SectorRelease,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
             "UPDATE sector_release
              SET size = $3, sha256 = $4, minimum_version = $5,
                  minimum_launcher_version = $6, test_key_hash = $7
@@ -57,9 +78,9 @@ impl SectorReleaseRepository {
         .bind(&release.config.minimum_version)
         .bind(&release.config.minimum_launcher_version)
         .bind(&release.config.test_key_hash)
-        .execute(&self.0)
+        .execute(&mut **transaction)
         .await?;
-        Ok(result.rows_affected() != 0)
+        Ok(())
     }
 
     pub(super) async fn delete(&self, client: &str, version: &str) -> Result<bool, sqlx::Error> {

@@ -94,6 +94,11 @@ const contents: NavGroupData[] = [
       { label: msg`Visiting & Transfer`, href: "/controller/visiting-and-transferring" },
       { label: msg`Moodle`, href: "https://moodle.vatprc.net", external: true, divider: true },
       { label: msg`Sector Files`, href: "/controller/sector" },
+      {
+        label: msg`Upload vatSys Release`,
+        href: "/controller/sector-upload",
+        requireRole: "software-engineer",
+      },
       { label: msg`Letter of Agreement`, href: "/controller/loa" },
     ],
   },

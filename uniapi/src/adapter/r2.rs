@@ -6,9 +6,10 @@ use aws_sigv4::http_request::{
     SigningError, SigningInstructions, SigningSettings, sign,
 };
 use aws_sigv4::sign::v4;
-use reqwest::StatusCode;
-use reqwest::header::{ACCEPT_ENCODING, HeaderValue, InvalidHeaderValue};
-use reqwest_middleware::ClientWithMiddleware;
+use axum::body::Bytes;
+use reqwest::header::{ACCEPT_ENCODING, CONTENT_TYPE, HeaderValue, InvalidHeaderValue};
+use reqwest::{Method, StatusCode};
+use reqwest_middleware::{ClientWithMiddleware, RequestBuilder};
 use sha2::{Digest, Sha256};
 use url::{Host, Url};
 
@@ -98,23 +99,9 @@ impl R2SectorStorage {
         version: &str,
     ) -> Result<Option<(i64, String)>, R2Error> {
         let url = self.object_url(client, version);
-        let mut settings = SigningSettings::default();
-        settings.payload_checksum_kind = PayloadChecksumKind::XAmzSha256;
-        // Authorization headers keep signed credentials out of outbound URL telemetry.
-        let (headers, _) = self
-            .sign(&url, SystemTime::now(), settings, SignableBody::Bytes(&[]))?
-            .into_parts();
-        let mut request = self
-            .http
-            .get(url)
+        let mut response = self
+            .signed_request(Method::GET, url, SignableBody::Bytes(&[]))?
             .header(ACCEPT_ENCODING, "identity")
-            .timeout(Duration::from_secs(300));
-        for header in headers {
-            let mut value = HeaderValue::from_str(header.value())?;
-            value.set_sensitive(header.sensitive());
-            request = request.header(header.name(), value);
-        }
-        let mut response = request
             .send()
             .await
             .map_err(|error| R2Error::Request(error.without_url()))?;
@@ -142,6 +129,54 @@ impl R2SectorStorage {
         Ok(Some((size, sha256)))
     }
 
+    pub async fn upload(
+        &self,
+        client: &str,
+        version: &str,
+        archive: Bytes,
+        sha256: &str,
+    ) -> Result<(), R2Error> {
+        let response = self
+            .signed_request(
+                Method::PUT,
+                self.object_url(client, version),
+                SignableBody::Precomputed(sha256.to_owned()),
+            )?
+            .header(CONTENT_TYPE, "application/zip")
+            .body(archive)
+            .send()
+            .await
+            .map_err(|error| R2Error::Request(error.without_url()))?;
+        if !response.status().is_success() {
+            return Err(R2Error::Status(response.status()));
+        }
+        Ok(())
+    }
+
+    fn signed_request(
+        &self,
+        method: Method,
+        url: Url,
+        body: SignableBody<'_>,
+    ) -> Result<RequestBuilder, R2Error> {
+        let mut settings = SigningSettings::default();
+        settings.payload_checksum_kind = PayloadChecksumKind::XAmzSha256;
+        // Authorization headers keep signed credentials out of outbound URL telemetry.
+        let (headers, _) = self
+            .sign(&method, &url, SystemTime::now(), settings, body)?
+            .into_parts();
+        let mut request = self
+            .http
+            .request(method, url)
+            .timeout(Duration::from_secs(300));
+        for header in headers {
+            let mut value = HeaderValue::from_str(header.value())?;
+            value.set_sensitive(header.sensitive());
+            request = request.header(header.name(), value);
+        }
+        Ok(request)
+    }
+
     pub fn download_url(
         &self,
         client: &str,
@@ -152,7 +187,13 @@ impl R2SectorStorage {
         let mut settings = SigningSettings::default();
         settings.signature_location = SignatureLocation::QueryParams;
         settings.expires_in = Some(Duration::from_secs(300));
-        let instructions = self.sign(&url, now, settings, SignableBody::UnsignedPayload)?;
+        let instructions = self.sign(
+            &Method::GET,
+            &url,
+            now,
+            settings,
+            SignableBody::UnsignedPayload,
+        )?;
         url.query_pairs_mut().extend_pairs(instructions.params());
         Ok(url)
     }
@@ -167,6 +208,7 @@ impl R2SectorStorage {
 
     fn sign(
         &self,
+        method: &Method,
         url: &Url,
         now: SystemTime,
         mut settings: SigningSettings,
@@ -182,7 +224,8 @@ impl R2SectorStorage {
             .settings(settings)
             .build()?
             .into();
-        let request = SignableRequest::new("GET", url.as_str(), std::iter::empty(), body)?;
+        let request =
+            SignableRequest::new(method.as_str(), url.as_str(), std::iter::empty(), body)?;
         Ok(sign(request, &params)?.into_parts().0)
     }
 }

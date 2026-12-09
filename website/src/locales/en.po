@@ -281,6 +281,9 @@ msgstr "Become a Controller"
 msgid "Beijing FIR Airspace"
 msgstr "Beijing FIR Airspace"
 
+msgid "Beta test key"
+msgstr "Beta test key"
+
 msgid "Book"
 msgstr "Book"
 
@@ -385,6 +388,9 @@ msgstr "Chinese description"
 
 msgid "Chinese name"
 msgstr "Chinese name"
+
+msgid "Choose a ZIP that is 64 MiB or smaller."
+msgstr "Choose a ZIP that is 64 MiB or smaller."
 
 msgid "CID"
 msgstr "CID"
@@ -1025,6 +1031,9 @@ msgstr "Match designated route"
 msgid "Maximum available coverage range"
 msgstr "Maximum available coverage range"
 
+msgid "Maximum file size is 64 MiB."
+msgstr "Maximum file size is 64 MiB."
+
 msgid "Meeting Notes"
 msgstr "Meeting Notes"
 
@@ -1057,6 +1066,12 @@ msgstr "metric odd flight level (meters)"
 
 msgid "Military"
 msgstr "Military"
+
+msgid "Minimum launcher version (optional)"
+msgstr "Minimum launcher version (optional)"
+
+msgid "Minimum sector version (optional)"
+msgstr "Minimum sector version (optional)"
 
 msgid "Minimum State"
 msgstr "Minimum State"
@@ -1327,6 +1342,18 @@ msgstr "Rejected"
 
 msgid "Release"
 msgstr "Release"
+
+msgid "Release {publishedVersion} was published."
+msgstr "Release {publishedVersion} was published."
+
+msgid "Release upload failed"
+msgstr "Release upload failed"
+
+msgid "Release version"
+msgstr "Release version"
+
+msgid "Release ZIP"
+msgstr "Release ZIP"
 
 msgid "Remark"
 msgstr "Remark"
@@ -1787,6 +1814,18 @@ msgstr "Upload"
 
 msgid "Upload image"
 msgstr "Upload image"
+
+msgid "Upload Release"
+msgstr "Upload Release"
+
+msgid "Upload vatSys Release"
+msgstr "Upload vatSys Release"
+
+msgid "Use a strong key with letters, numbers, underscores, or hyphens."
+msgstr "Use a strong key with letters, numbers, underscores, or hyphens."
+
+msgid "Use AIRAC.VERSION for stable releases or AIRAC.VERSION-beta for beta releases."
+msgstr "Use AIRAC.VERSION for stable releases or AIRAC.VERSION-beta for beta releases."
 
 msgid "Use up to 32 letters, digits, underscores or asterisks."
 msgstr "Use up to 32 letters, digits, underscores or asterisks."

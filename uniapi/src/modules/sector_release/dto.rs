@@ -1,3 +1,6 @@
+use axum::body::Bytes;
+use axum::extract::{Multipart, multipart::MultipartError};
+use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -48,6 +51,65 @@ pub struct SectorReleaseSaveRequest {
     pub minimum_launcher_version: Option<String>,
     /// Required for beta releases. Supply a high-entropy key using letters, digits, underscores or hyphens.
     pub test_key: Option<String>,
+}
+
+pub(super) const MAX_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
+
+#[derive(ToSchema)]
+pub struct SectorReleaseUpload {
+    #[serde(flatten)]
+    pub metadata: SectorReleaseSaveRequest,
+    /// Release ZIP, up to 64 MiB.
+    #[schema(value_type = String, format = Binary)]
+    pub archive: Bytes,
+}
+
+impl SectorReleaseUpload {
+    pub(super) async fn from_multipart(mut multipart: Multipart) -> Result<Self, ApiError> {
+        let (mut version, mut minimum_version, mut minimum_launcher_version, mut test_key) =
+            (None, None, None, None);
+        let mut archive = None;
+        while let Some(field) = multipart.next_field().await.map_err(multipart_error)? {
+            let name = field.name().unwrap_or_default().to_owned();
+            let value = match name.as_str() {
+                "version" => &mut version,
+                "minimum_version" => &mut minimum_version,
+                "minimum_launcher_version" => &mut minimum_launcher_version,
+                "test_key" => &mut test_key,
+                "archive" if archive.is_none() => {
+                    let bytes = field.bytes().await.map_err(multipart_error)?;
+                    if bytes.len() > MAX_ARCHIVE_BYTES {
+                        return Err(ApiError::SectorArchiveTooLarge);
+                    }
+                    archive = Some(bytes);
+                    continue;
+                }
+                "archive" => return Err(ApiError::bad_request(name, "duplicate field")),
+                _ => return Err(ApiError::bad_request(name, "unexpected field")),
+            };
+            if value.is_some() {
+                return Err(ApiError::bad_request(name, "duplicate field"));
+            }
+            *value = Some(field.text().await.map_err(multipart_error)?);
+        }
+        Ok(Self {
+            metadata: SectorReleaseSaveRequest {
+                version: version.ok_or_else(|| ApiError::bad_request("version", "required"))?,
+                minimum_version,
+                minimum_launcher_version,
+                test_key,
+            },
+            archive: archive.ok_or_else(|| ApiError::bad_request("archive", "ZIP is required"))?,
+        })
+    }
+}
+
+fn multipart_error(error: MultipartError) -> ApiError {
+    if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        ApiError::SectorArchiveTooLarge
+    } else {
+        ApiError::bad_request("multipart", "invalid form data")
+    }
 }
 
 impl SectorReleaseSaveRequest {
