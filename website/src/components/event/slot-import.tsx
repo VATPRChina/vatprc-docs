@@ -8,7 +8,6 @@ import { Dropzone, FileWithPath } from "@mantine/dropzone";
 import { useDisclosure } from "@mantine/hooks";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { parse } from "date-fns";
-import { unique } from "radash";
 import { type FC, useState } from "react";
 import { TbFileImport, TbUpload, TbX, TbFileTypeCsv } from "react-icons/tb";
 
@@ -62,8 +61,12 @@ export const ImportSlot: FC<{ eventId: string }> = ({ eventId }) => {
     mutationKey: $api.queryOptions("get", "/api/events/{event_id}/slots", { params: { path: { event_id: eventId } } })
       .queryKey,
     mutationFn: async () => {
+      const slotsByAirspace = new Map<string, Slot>();
+      for (const slot of slots) {
+        if (!slotsByAirspace.has(slot.airspace)) slotsByAirspace.set(slot.airspace, slot);
+      }
       const airspaces = await Promise.all(
-        unique(slots, (s) => s.airspace).map((slot) =>
+        Array.from(slotsByAirspace.values(), (slot) =>
           client.POST("/api/events/{event_id}/airspaces", {
             params: { path: { event_id: eventId } },
             body: { name: slot.airspace, icao_codes: slot.icao_codes, description: "" },
@@ -74,13 +77,14 @@ export const ImportSlot: FC<{ eventId: string }> = ({ eventId }) => {
       if (airspaceError) {
         throw new Error(airspaceError.detail || airspaceError.title || t`Failed to import slots.`);
       }
+      const airspaceIds = new Map(airspaces.flatMap(({ data }) => (data ? [[data.name, data.id] as const] : [])));
 
       const slotResponses = await Promise.all(
         slots.map((slot) =>
           client.POST("/api/events/{event_id}/slots", {
             params: { path: { event_id: eventId } },
             body: {
-              airspace_id: airspaces.find((a) => a.data?.name === slot.airspace)?.data?.id ?? "",
+              airspace_id: airspaceIds.get(slot.airspace) ?? "",
               enter_at: slot.enter_at.toISOString(),
               leave_at: slot.leave_at?.toISOString(),
               callsign: slot.callsign,

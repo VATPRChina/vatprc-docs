@@ -78,20 +78,6 @@ jobs:
             uniapi/target
           key: ${{ runner.os }}-cargo-${{ hashFiles('uniapi/Cargo.lock') }}
 
-      - name: Cache sqlx build
-        id: cache-cargo-sqlx
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/.crates.toml
-            ~/.cargo/.crates2.json
-          key: ${{ runner.os }}-cargo-install-sqlx-cli-0.8.6
-
-      - name: Install sqlx
-        if: steps.cache-cargo-sqlx.outputs.cache-hit != 'true'
-        run: cargo install sqlx-cli --version 0.8.6 --locked
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -122,8 +108,8 @@ jobs:
 
       - name: Prepare database
         env:
-          DATABASE_URL: postgres://postgres@localhost/vatprc
-        run: sqlx database setup
+          APP_DATABASE__URL: postgres://postgres@localhost/vatprc
+        run: target/release/vatprc-uniapi migrate
 
       - name: Run E2E tests
         run: pnpm test
