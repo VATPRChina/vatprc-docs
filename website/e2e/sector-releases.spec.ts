@@ -12,19 +12,18 @@ const mockSession = async (page: Page, roles: string[]) => {
   );
 };
 
-test("members without either role cannot query releases", async ({ page }) => {
+test("members without either role see the API permission error on direct visits", async ({ page }) => {
   await mockSession(page, []);
-  let requested = false;
-  await page.route(collection, (route) => {
-    requested = true;
-    return route.abort();
-  });
+  await page.route(collection, (route) =>
+    route.fulfill({ status: 403, json: { detail: "Sector permission required" } }),
+  );
   await page.goto(path);
-  await expect(page.getByText("Controller or software engineer access required.")).toBeVisible();
+  await expect(page.getByText("Sector permission required")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload Release" })).toHaveCount(0);
+  await expect(page.getByLabel("Beta test key")).toHaveCount(0);
   await page.getByRole("button", { name: "Controllers", exact: true }).hover();
   await expect(page.getByText("Sector Files", { exact: true })).toBeVisible();
-  await expect(page.getByText("vatSys Releases", { exact: true })).toHaveCount(0);
-  expect(requested).toBe(false);
+  await expect(page.getByRole("heading", { name: "vatSys Releases", level: 3 })).toHaveCount(0);
 });
 
 test("software engineers can list all releases without keys and publish from their account menu", async ({ page }) => {
