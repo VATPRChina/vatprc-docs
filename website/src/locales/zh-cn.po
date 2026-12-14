@@ -429,9 +429,6 @@ msgstr "管制"
 msgid "Controller"
 msgstr "管制员"
 
-msgid "Controller access required."
-msgstr "需要管制员权限。"
-
 msgid "Controller Application"
 msgstr "管制员申请"
 
@@ -446,6 +443,9 @@ msgstr "管制员信息"
 
 msgid "Controller List"
 msgstr "管制员列表"
+
+msgid "Controller or software engineer access required."
+msgstr "需要管制员或软件工程师权限。"
 
 msgid "Controller Training Director"
 msgstr "管制员训练部主管"

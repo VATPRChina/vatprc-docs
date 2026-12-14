@@ -78,7 +78,8 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
     bodySerializer: () => undefined,
   });
   expect(forbidden.response.status).toBe(403);
-  expect((await engineer.GET(collection, { params })).response.status).toBe(403);
+  const member = await getClient([]);
+  expect((await member.GET(collection, { params })).response.status).toBe(403);
   const anonymous = await getClient();
   expect((await anonymous.GET(collection, { params })).response.status).toBe(401);
   expect((await fetch(`${getBaseUrl()}/api/sectors/releases/vatsys`, { method: "POST" })).status).toBe(401);
@@ -115,6 +116,9 @@ test("registers, hides, signs, rotates and deletes a beta release", async ({ eng
       releases: [stable.version, version, sameKey.version, otherKey.version]
         .map((version) => ({ version, ...integrity })),
     });
+
+    expect((await engineer.GET(collection, { params })).data).toEqual(visible.data);
+    expect((await engineer.GET(download, { params: item })).response.status).toBe(403);
 
     const authorized = await controller.GET(download, { params: item, headers });
     expect(authorized.response.status).toBe(200);

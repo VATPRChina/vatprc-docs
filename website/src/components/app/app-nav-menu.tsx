@@ -97,7 +97,7 @@ const contents: NavGroupData[] = [
       {
         label: msg`vatSys Releases`,
         href: "/controller/sector-releases",
-        requireRole: "controller",
+        requireRole: ["controller", "software-engineer"],
       },
       { label: msg`Letter of Agreement`, href: "/controller/loa" },
     ],
