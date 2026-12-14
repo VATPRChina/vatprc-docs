@@ -1,0 +1,214 @@
+name: CI
+
+on:
+  push:
+    paths: &sources ["website/**", "docs/**", "uniapi/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: *sources
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      website: ${{ steps.filter.outputs.website }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            website:
+              - 'website/**'
+              - 'docs/**'
+              - '.github/workflows/ci.yml'
+            backend:
+              - 'uniapi/**'
+              - '.github/workflows/ci.yml'
+
+  website-unit:
+    name: Website unit tests
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    defaults: &website
+      run:
+        working-directory: website
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &pnpm
+        uses: pnpm/action-setup@v6
+        name: Install pnpm
+        with:
+          package_json_file: website/package.json
+      - &node
+        uses: actions/setup-node@v7
+        name: Setup Node.js
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: website/pnpm-lock.yaml
+      - &install
+        name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - &browser
+        name: Install browser for testing
+        run: pnpm exec playwright install chromium
+      - name: Test
+        run: pnpm test
+
+  backend-unit:
+    name: Backend unit tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults: &uniapi
+      run:
+        working-directory: uniapi
+    steps:
+      - *checkout
+      - &rust
+        uses: dtolnay/rust-toolchain@stable
+      - &cargo-cache
+        name: Cache server build
+        uses: actions/cache@v6
+        with:
+          path: &cargo-paths |
+            ~/.cargo/registry
+            ~/.cargo/git
+            uniapi/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('uniapi/Cargo.lock') }}
+      - &test-data
+        name: Prepare test data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sqlite3
+          mkdir -p data
+          curl --fail --location --output navdata.zip https://developers.navigraph.com/downloads/navigation-data/navigraph-dfd-sample-sqlite-dfdv2-2401.zip
+          unzip -p navdata.zip ng_jeppesen_fwdfd_2401.s3db > data/navdata.db
+          sqlite3 -bail data/routes.db < assets/test/routes.sql
+      - name: Run tests
+        run: cargo test --release
+
+  website-lint:
+    name: Website lint
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    defaults: *website
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - name: Lint
+        run: pnpm lint
+
+  backend-lint:
+    name: Backend lint
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults: *uniapi
+    steps:
+      - *checkout
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - uses: actions/cache@v6
+        with:
+          path: *cargo-paths
+          key: ${{ runner.os }}-clippy-${{ hashFiles('uniapi/Cargo.lock') }}
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  website-e2e:
+    name: Website E2E
+    needs: [website-unit, website-lint]
+    runs-on: ubuntu-latest
+    defaults: *website
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *browser
+      - name: Test page flows
+        run: pnpm test:e2e
+      - name: Build
+        run: pnpm build
+
+  backend-e2e:
+    name: Backend E2E
+    needs: [backend-unit, backend-lint]
+    runs-on: ubuntu-latest
+    defaults: *uniapi
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_DB: vatprc
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_USER: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vatprc"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - *checkout
+      - *rust
+      - *cargo-cache
+      - name: Cache sqlx build
+        id: cache-cargo-sqlx
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+          key: ${{ runner.os }}-cargo-install-sqlx-cli-0.8.6
+
+      - name: Install sqlx
+        if: steps.cache-cargo-sqlx.outputs.cache-hit != 'true'
+        run: cargo install sqlx-cli --version 0.8.6 --locked
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: uniapi/e2e/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: uniapi/e2e/pnpm-lock.yaml
+      - *test-data
+      - name: Install E2E dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: uniapi/e2e
+
+      - name: Build release server
+        run: cargo build --release
+
+      - name: Prepare database
+        env:
+          DATABASE_URL: postgres://postgres@localhost/vatprc
+        run: sqlx database setup
+
+      - name: Run E2E tests
+        run: pnpm test
+        working-directory: uniapi/e2e
+        env:
+          APP_DATABASE__URL: postgres://postgres@localhost/vatprc
+          E2E_BACKEND_BUILD_MODE: release
