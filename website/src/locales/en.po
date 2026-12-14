@@ -161,6 +161,10 @@ msgstr "Applied At"
 msgid "Apply"
 msgstr "Apply"
 
+msgctxt "beta test key"
+msgid "Apply"
+msgstr "Apply"
+
 msgid "Apply Now"
 msgstr "Apply Now"
 
@@ -395,6 +399,9 @@ msgstr "Choose a ZIP that is 64 MiB or smaller."
 msgid "CID"
 msgstr "CID"
 
+msgid "Clear"
+msgstr "Clear"
+
 msgid "Clear the selection to show all enabled radars."
 msgstr "Clear the selection to show all enabled radars."
 
@@ -421,6 +428,9 @@ msgstr "Control"
 
 msgid "Controller"
 msgstr "Controller"
+
+msgid "Controller access required."
+msgstr "Controller access required."
 
 msgid "Controller Application"
 msgstr "Controller Application"
@@ -572,6 +582,15 @@ msgstr "Division Director"
 
 msgid "Division Policies"
 msgstr "Division Policies"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Download {version}"
+msgstr "Download {version}"
+
+msgid "Download failed"
+msgstr "Download failed"
 
 msgid "Drag CSV here or click to select files"
 msgstr "Drag CSV here or click to select files"
@@ -731,6 +750,9 @@ msgstr "Failed to load events."
 
 msgid "Failed to load past events."
 msgstr "Failed to load past events."
+
+msgid "Failed to load releases"
+msgstr "Failed to load releases"
 
 msgid "Failed to load sector data."
 msgstr "Failed to load sector data."
@@ -1067,8 +1089,14 @@ msgstr "metric odd flight level (meters)"
 msgid "Military"
 msgstr "Military"
 
+msgid "Minimum launcher version"
+msgstr "Minimum launcher version"
+
 msgid "Minimum launcher version (optional)"
 msgstr "Minimum launcher version (optional)"
+
+msgid "Minimum sector version"
+msgstr "Minimum sector version"
 
 msgid "Minimum sector version (optional)"
 msgstr "Minimum sector version (optional)"
@@ -1141,6 +1169,9 @@ msgstr "No permission"
 
 msgid "No region loaded"
 msgstr "No region loaded"
+
+msgid "No releases available."
+msgstr "No releases available."
 
 msgid "No results."
 msgstr "No results."
@@ -1495,6 +1526,9 @@ msgstr "Show less"
 
 msgid "Show more"
 msgstr "Show more"
+
+msgid "Size"
+msgstr "Size"
 
 msgid "Slots"
 msgstr "Slots"
@@ -1874,6 +1908,9 @@ msgstr "VATSIM P.R. China Division · VATPRC"
 
 msgid "VATSIM P.R.China Division"
 msgstr "VATSIM P.R.China Division"
+
+msgid "vatSys Releases"
+msgstr "vatSys Releases"
 
 msgid "VFR Policy"
 msgstr "VFR Policy"

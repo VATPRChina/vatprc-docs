@@ -18,7 +18,7 @@ import { Route as DocLoaRouteImport } from './routes/_doc/loa'
 import { Route as DocSopRouteImport } from './routes/_doc/sop'
 import { Route as AirspaceRadarCoverageRouteImport } from './routes/airspace/radar-coverage'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
-import { Route as ControllerSectorUploadRouteImport } from './routes/controller/sector-upload'
+import { Route as ControllerSectorReleasesRouteImport } from './routes/controller/sector-releases'
 import { Route as ControllersIndexRouteImport } from './routes/controllers/index'
 import { Route as DocsSplatRouteImport } from './routes/docs/$'
 import { Route as EventsIndexRouteImport } from './routes/events/index'
@@ -109,11 +109,12 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ControllerSectorUploadRoute = ControllerSectorUploadRouteImport.update({
-  id: '/controller/sector-upload',
-  path: '/controller/sector-upload',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const ControllerSectorReleasesRoute =
+  ControllerSectorReleasesRouteImport.update({
+    id: '/controller/sector-releases',
+    path: '/controller/sector-releases',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ControllersIndexRoute = ControllersIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -355,7 +356,7 @@ export interface FileRoutesByFullPath {
   '/sop': typeof DocSopRoute
   '/airspace/radar-coverage': typeof AirspaceRadarCoverageRoute
   '/auth/callback': typeof AuthCallbackRoute
-  '/controller/sector-upload': typeof ControllerSectorUploadRoute
+  '/controller/sector-releases': typeof ControllerSectorReleasesRoute
   '/docs/$': typeof DocsSplatRoute
   '/events/$id': typeof EventsIdRoute
   '/events/audit': typeof EventsAuditRoute
@@ -408,7 +409,7 @@ export interface FileRoutesByTo {
   '/sop': typeof DocSopRoute
   '/airspace/radar-coverage': typeof AirspaceRadarCoverageRoute
   '/auth/callback': typeof AuthCallbackRoute
-  '/controller/sector-upload': typeof ControllerSectorUploadRoute
+  '/controller/sector-releases': typeof ControllerSectorReleasesRoute
   '/docs/$': typeof DocsSplatRoute
   '/events/$id': typeof EventsIdRoute
   '/events/audit': typeof EventsAuditRoute
@@ -465,7 +466,7 @@ export interface FileRoutesById {
   '/_doc/sop': typeof DocSopRoute
   '/airspace/radar-coverage': typeof AirspaceRadarCoverageRoute
   '/auth/callback': typeof AuthCallbackRoute
-  '/controller/sector-upload': typeof ControllerSectorUploadRoute
+  '/controller/sector-releases': typeof ControllerSectorReleasesRoute
   '/docs/$': typeof DocsSplatRoute
   '/events/$id': typeof EventsIdRoute
   '/events/audit': typeof EventsAuditRoute
@@ -523,7 +524,7 @@ export interface FileRouteTypes {
     | '/sop'
     | '/airspace/radar-coverage'
     | '/auth/callback'
-    | '/controller/sector-upload'
+    | '/controller/sector-releases'
     | '/docs/$'
     | '/events/$id'
     | '/events/audit'
@@ -576,7 +577,7 @@ export interface FileRouteTypes {
     | '/sop'
     | '/airspace/radar-coverage'
     | '/auth/callback'
-    | '/controller/sector-upload'
+    | '/controller/sector-releases'
     | '/docs/$'
     | '/events/$id'
     | '/events/audit'
@@ -632,7 +633,7 @@ export interface FileRouteTypes {
     | '/_doc/sop'
     | '/airspace/radar-coverage'
     | '/auth/callback'
-    | '/controller/sector-upload'
+    | '/controller/sector-releases'
     | '/docs/$'
     | '/events/$id'
     | '/events/audit'
@@ -689,7 +690,7 @@ export interface RootRouteChildren {
   DocSopRoute: typeof DocSopRoute
   AirspaceRadarCoverageRoute: typeof AirspaceRadarCoverageRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
-  ControllerSectorUploadRoute: typeof ControllerSectorUploadRoute
+  ControllerSectorReleasesRoute: typeof ControllerSectorReleasesRoute
   DocsSplatRoute: typeof DocsSplatRoute
   NavdataPreferredRoutesRoute: typeof NavdataPreferredRoutesRoute
   UsersAuditRoute: typeof UsersAuditRoute
@@ -786,11 +787,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/controller/sector-upload': {
-      id: '/controller/sector-upload'
-      path: '/controller/sector-upload'
-      fullPath: '/controller/sector-upload'
-      preLoaderRoute: typeof ControllerSectorUploadRouteImport
+    '/controller/sector-releases': {
+      id: '/controller/sector-releases'
+      path: '/controller/sector-releases'
+      fullPath: '/controller/sector-releases'
+      preLoaderRoute: typeof ControllerSectorReleasesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/controllers/': {
@@ -1181,7 +1182,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocSopRoute: DocSopRoute,
   AirspaceRadarCoverageRoute: AirspaceRadarCoverageRoute,
   AuthCallbackRoute: AuthCallbackRoute,
-  ControllerSectorUploadRoute: ControllerSectorUploadRoute,
+  ControllerSectorReleasesRoute: ControllerSectorReleasesRoute,
   DocsSplatRoute: DocsSplatRoute,
   NavdataPreferredRoutesRoute: NavdataPreferredRoutesRoute,
   UsersAuditRoute: UsersAuditRoute,

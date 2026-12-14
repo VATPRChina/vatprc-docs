@@ -1,6 +1,7 @@
 import { AssumeRoleModal } from "./assume-role-modal";
 import { ExperimentalFeatures } from "./experimental-features";
 import { RequireRole } from "@/components/require-role";
+import { SectorUploadForm } from "@/components/sector-upload";
 import { $api, assumedRolesAtom, logout, redirectToLogin } from "@/lib/client";
 import { Trans } from "@lingui/react/macro";
 import { Button, Indicator, Menu } from "@mantine/core";
@@ -15,6 +16,7 @@ export const UserInfo: FC = () => {
   const client = useQueryClient();
   const assumedRoles = useAtomValue(assumedRolesAtom);
   const [assumeRoleOpened, { open: openAssumeRole, close: closeAssumeRole }] = useDisclosure(false);
+  const [uploadOpened, upload] = useDisclosure();
 
   const onLogout = () => {
     (async () => {
@@ -38,6 +40,11 @@ export const UserInfo: FC = () => {
               <Trans>User Info</Trans>
             </Menu.Item>
             <RequireRole role="software-engineer">
+              {!data.user.roles.includes("controller") && (
+                <Menu.Item onClick={upload.open}>
+                  <Trans>Upload vatSys Release</Trans>
+                </Menu.Item>
+              )}
               <Indicator color="green" disabled={assumedRoles.length === 0} offset={14} position="middle-end" size={8}>
                 <Menu.Item onClick={openAssumeRole}>
                   <Trans>Assume Role</Trans>
@@ -51,6 +58,7 @@ export const UserInfo: FC = () => {
           </Menu.Dropdown>
         </Menu>
         <RequireRole role="software-engineer">
+          {uploadOpened && <SectorUploadForm onClose={upload.close} />}
           <AssumeRoleModal
             opened={assumeRoleOpened}
             onClose={closeAssumeRole}
