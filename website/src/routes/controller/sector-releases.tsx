@@ -47,33 +47,35 @@ const ReleaseList: FC = () => {
           )}
         </RequireRole>
       </div>
-      <form
-        key={betaKey}
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const key = new FormData(event.currentTarget).get("key");
-          if (typeof key === "string") setBetaKey(key.trim());
-        }}
-      >
-        <PasswordInput
-          className="w-64 max-w-full"
-          label={t`Beta test key`}
-          name="key"
-          autoComplete="off"
-          defaultValue={betaKey}
-          pattern={String.raw`[a-zA-Z0-9_\-]+`}
-          maxLength={128}
-        />
-        <Button type="submit" variant="default">
-          <Trans context="beta test key">Apply</Trans>
-        </Button>
-        {betaKey && (
-          <Button variant="subtle" onClick={() => setBetaKey("")}>
-            <Trans>Clear</Trans>
+      <RequireRole role="controller">
+        <form
+          key={betaKey}
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const key = new FormData(event.currentTarget).get("key");
+            if (typeof key === "string") setBetaKey(key.trim());
+          }}
+        >
+          <PasswordInput
+            className="w-64 max-w-full"
+            label={t`Beta test key`}
+            name="key"
+            autoComplete="off"
+            defaultValue={betaKey}
+            pattern={String.raw`[a-zA-Z0-9_\-]+`}
+            maxLength={128}
+          />
+          <Button type="submit" variant="default">
+            <Trans context="beta test key">Apply</Trans>
           </Button>
-        )}
-      </form>
+          {betaKey && (
+            <Button variant="subtle" onClick={() => setBetaKey("")}>
+              <Trans>Clear</Trans>
+            </Button>
+          )}
+        </form>
+      </RequireRole>
       {list.isPending && <Loader aria-label={t`Loading`} />}
       {list.isError && (
         <Alert color="red" title={t`Failed to load releases`}>
@@ -110,11 +112,13 @@ const ReleaseList: FC = () => {
                   <Table.Th>
                     <Trans>Minimum launcher version</Trans>
                   </Table.Th>
-                  <Table.Th>
-                    <span className="sr-only">
-                      <Trans>Download</Trans>
-                    </span>
-                  </Table.Th>
+                  <RequireRole role="controller">
+                    <Table.Th>
+                      <span className="sr-only">
+                        <Trans>Download</Trans>
+                      </span>
+                    </Table.Th>
+                  </RequireRole>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -126,19 +130,21 @@ const ReleaseList: FC = () => {
                       <Table.Td>{(size / 1024 / 1024).toFixed(2)} MiB</Table.Td>
                       <Table.Td>{minimum_version ?? "—"}</Table.Td>
                       <Table.Td>{minimum_launcher_version ?? "—"}</Table.Td>
-                      <Table.Td align="right">
-                        <Button
-                          size="xs"
-                          variant="light"
-                          leftSection={<TbDownload />}
-                          aria-label={t`Download ${version}`}
-                          loading={download.isPending && download.variables.params.path.version === version}
-                          disabled={download.isPending}
-                          onClick={() => download.mutate({ params: { path: { client: "vatsys", version }, header } })}
-                        >
-                          <Trans>Download</Trans>
-                        </Button>
-                      </Table.Td>
+                      <RequireRole role="controller">
+                        <Table.Td align="right">
+                          <Button
+                            size="xs"
+                            variant="light"
+                            leftSection={<TbDownload />}
+                            aria-label={t`Download ${version}`}
+                            loading={download.isPending && download.variables.params.path.version === version}
+                            disabled={download.isPending}
+                            onClick={() => download.mutate({ params: { path: { client: "vatsys", version }, header } })}
+                          >
+                            <Trans>Download</Trans>
+                          </Button>
+                        </Table.Td>
+                      </RequireRole>
                     </Table.Tr>
                   ))}
               </Table.Tbody>
@@ -153,15 +159,7 @@ const RouteComponent: FC = () => {
   const session = $api.useQuery("get", "/api/session", {}, { retry: false });
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-4">
-      {session.isPending ? (
-        <Loader />
-      ) : session.data?.user?.roles.includes("controller") ? (
-        <ReleaseList key={session.data.user.id} />
-      ) : (
-        <Alert color="red">
-          <Trans>Controller access required.</Trans>
-        </Alert>
-      )}
+      {session.isPending ? <Loader /> : <ReleaseList key={session.data?.user?.id} />}
     </main>
   );
 };

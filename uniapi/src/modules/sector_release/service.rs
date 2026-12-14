@@ -57,8 +57,12 @@ impl SectorReleaseService {
         &self,
         client: &str,
         keys: &[&str],
+        is_engineer: bool,
     ) -> Result<Vec<SectorRelease>, sqlx::Error> {
         let releases = self.repository.list(client).await?;
+        if is_engineer {
+            return Ok(releases);
+        }
         let hashes: Vec<_> = keys.iter().map(|key| test_key_hash(key)).collect();
         Ok(releases
             .into_iter()

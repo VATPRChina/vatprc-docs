@@ -429,9 +429,6 @@ msgstr "管制"
 msgid "Controller"
 msgstr "管制员"
 
-msgid "Controller access required."
-msgstr "需要管制员权限。"
-
 msgid "Controller Application"
 msgstr "管制员申请"
 

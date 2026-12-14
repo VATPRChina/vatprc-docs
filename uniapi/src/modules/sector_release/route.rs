@@ -53,11 +53,14 @@ async fn list_sector_releases(
     Path(client): Path<String>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, ApiError> {
-    require_sector_permission(&services, current_user).await?;
+    let is_engineer = current_user.has_role(UserRole::SoftwareEngineer);
+    if !is_engineer {
+        require_sector_permission(&services, current_user).await?;
+    }
     validate_client(&client)?;
     let releases = services
         .sector_release()
-        .list(&client, &test_keys(&headers)?)
+        .list(&client, &test_keys(&headers)?, is_engineer)
         .await?;
     Ok((
         [(header::CACHE_CONTROL, "no-store")],

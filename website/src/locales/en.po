@@ -429,9 +429,6 @@ msgstr "Control"
 msgid "Controller"
 msgstr "Controller"
 
-msgid "Controller access required."
-msgstr "Controller access required."
-
 msgid "Controller Application"
 msgstr "Controller Application"
 

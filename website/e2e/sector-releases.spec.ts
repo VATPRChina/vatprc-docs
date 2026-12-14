@@ -12,23 +12,38 @@ const mockSession = async (page: Page, roles: string[]) => {
   );
 };
 
-test("non-controllers cannot query releases and engineers can publish from their account menu", async ({ page }) => {
-  await mockSession(page, ["software-engineer"]);
-  let requested = false;
-  await page.route(collection, (route) => {
-    requested = true;
-    return route.abort();
-  });
+test("members without either role see the API permission error on direct visits", async ({ page }) => {
+  await mockSession(page, []);
+  await page.route(collection, (route) =>
+    route.fulfill({ status: 403, json: { detail: "Sector permission required" } }),
+  );
   await page.goto(path);
-  await expect(page.getByText("Controller access required.")).toBeVisible();
+  await expect(page.getByText("Sector permission required")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload Release" })).toHaveCount(0);
+  await expect(page.getByLabel("Beta test key")).toHaveCount(0);
   await page.getByRole("button", { name: "Controllers", exact: true }).hover();
   await expect(page.getByText("Sector Files", { exact: true })).toBeVisible();
-  await expect(page.getByText("vatSys Releases", { exact: true })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "vatSys Releases", level: 3 })).toHaveCount(0);
+});
+
+test("software engineers can list all releases without keys and publish from their account menu", async ({ page }) => {
+  await mockSession(page, ["software-engineer"]);
+  await page.route(collection, (route) => {
+    expect(route.request().headers()["x-vatprc-test-keys"]).toBeUndefined();
+    return route.fulfill({ json: { releases: [stable, beta] } });
+  });
+  await page.route("**/uniapi/api/events", (route) => route.fulfill({ json: [] }));
+  await page.goto("/en/events");
+  await expect(page.getByRole("button", { name: "Test User" })).toBeVisible();
+  await page.getByRole("button", { name: "Controllers", exact: true }).hover();
+  await page.getByText("vatSys Releases", { exact: true }).click();
+  await expect(page.getByRole("rowheader", { name: stable.version, exact: true })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: beta.version })).toBeVisible();
+  await expect(page.getByLabel("Beta test key")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Download/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Test User" }).click();
   await page.getByText("Upload vatSys Release").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  expect(requested).toBe(false);
 });
 
 test("controllers list and download releases with their beta key", async ({ page }) => {
