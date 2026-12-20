@@ -169,6 +169,19 @@ test("PUT /api/events/{event_id}/slots/{slot_id}/booking books a slot", async ({
       updated_at: expect.any(String),
     }),
   );
+
+  const controller = await getClient(["controller"]);
+  const params = { path: { event_id: event.id } };
+  for (const client of [await getClient(), user, controller]) {
+    const slots = await client.GET("/api/events/{event_id}/slots", { params });
+    expect(slots.response.status).toBe(200);
+    const listed = slots.data?.find((item) => item.id === slot.id);
+    expect(listed?.booking?.user).toEqual(
+      client === controller
+        ? expect.objectContaining({ id: booking.data!.user_id })
+        : null,
+    );
+  }
 });
 
 test("DELETE /api/events/{event_id}/slots/{slot_id}/booking cancels a booking", async ({

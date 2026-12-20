@@ -9,7 +9,7 @@ use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use ulid::Ulid;
 
 #[derive(utoipa::OpenApi)]
@@ -26,16 +26,18 @@ pub fn build_event_slot_routes() -> Router<Services> {
 #[utoipa::path(get, path = "api/events/{event_id}/slots", tag = "Events", params(("event_id" = String, Path, description = "Event ULID")), responses((status = 200, description = "Successful response", body = Vec<EventSlotDto>)))]
 async fn list_slots(
     State(services): State<Services>,
+    current_user: Option<Extension<CurrentUser>>,
     Path(eid): Path<String>,
 ) -> Result<Json<Vec<EventSlotDto>>, ApiError> {
     let event_id = eid.parse::<Ulid>()?.into();
+    let show_user = current_user.is_some_and(|user| user.has_role(UserRole::Controller));
     Ok(Json(
         services
             .event()
             .list_slots(event_id)
             .await?
             .into_iter()
-            .map(|view| slot_to_dto(view, false))
+            .map(|view| slot_to_dto(view, show_user))
             .collect(),
     ))
 }
