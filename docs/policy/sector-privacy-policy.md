@@ -22,7 +22,6 @@
 - **VATPRC Plugin — 本机显示、设置、日志与录制。** 通信面板可显示 vatSys 提供的飞行员姓名、呼号和频率，并在内存中保留近期发话的呼号、时间和频率。vatSys 用户设置可保存所选服务器地址，本机运行日志可能包含呼号及报文相关的诊断信息。开始录制后，插件可保存时间、航迹和模拟位置、飞行计划及备注、管制呼号及频率、ATIS、私信和频率文字。另行开启录音时，还会保存收发语音。复制 D-ATIS 通播预览时，插件会将其写入系统剪贴板。
 - **VATPRC Plugin — 训练房间。** 房主的设备会接受未加密的连接。视设置而定，其他能访问该设备的客户端也可尝试连接。房主可看到连接的来源 IP，并收到训练呼号、房间码和席位状态；参与者可收到其他训练席位的信息、模拟航情、计划和协调状态。加入房间时使用训练身份，不会向房主发送原有的 VATSIM 登录凭据。
 - **LiveArea — 活动空域与航行通告（NOTAM）。** LiveArea 会定期向 VATPRC 的官方服务 `wx.rudicloud.com` 查询活动空域，也可查询指定机场的 NOTAM。该服务由分部负责人 Rudi Zhang（VATPRC1）维护。请求可包含机场代码。为防止服务被滥用，请求头可包含插件版本、从 vatSys 获取的 VATSIM 会员编号（CID）及所连 FSD 服务器地址。即使未连接 VATSIM 官方 FSD 服务器，也可能发送这些请求头信息。该服务可看到来源 IP 地址、请求时间和所请求的资源。LiveArea 还会向 `files.vatprc.net` 和 `api.vatsim.net` 发送请求，两者也会收到请求的来源 IP 地址。
-- **Remote VSCS 与 vatSysExternalWindows — 远程通信面板与外接窗口。** Remote VSCS 加载时启动浏览器接口，并可向能访问接口的设备提供呼号、频率、频率文字和通信状态。vatSysExternalWindows 的外接窗口接口可向连通设备提供航迹和标牌数据。两个接口也可接收操作指令。
 
 ## 扇区包相关数据保存多久
 
@@ -51,7 +50,6 @@ vatSys 会尝试加载当前扇区配置的 `Plugins` 目录中的插件。部�
 ### 使用选择
 
 - **避免向 LiveArea 服务发送个人信息。** 如果您不希望 `wx.rudicloud.com` 收到您的连接来源 IP 地址、VATSIM 会员编号（CID）、所连 FSD 服务器地址等信息，可以卸载 LiveArea。卸载后将无法使用该插件提供的活动空域和航行通告功能，服务端已保存的日志也不会因卸载而删除。仅关闭插件窗口或断开 VATSIM 连接，不一定能停止请求。
-- **限制其他设备访问 vatSys。** 如果不需要远程访问，可以卸载 Remote VSCS、vatSysExternalWindows 等远程访问插件。如果仍需要这些功能，可以通过防火墙只允许受信任的设备连接。即使未打开浏览器页面或外接窗口，插件也可能在后台接受连接。
 - **停止 WX List 的定期气象查询。** 可以在 Tools 菜单中关闭 WX List。
 - **解除 Navigraph 账号关联。** 如果不再希望 vatSys 使用您关联的 Navigraph 账号获取导航数据更新，可以在 vatSys 设置中解除关联。
 - **停止 Hoppie 查询或报文收发。** 关闭 DCL 设置窗口后，该窗口不再发起新的机场站点查询，但 Hoppie 仍可能收到或处理关闭前发出的请求。关闭窗口不会结束已建立的 DCL／CPDLC 会话。要停止会话中的查询和报文收发，可以断开相应连接。
@@ -90,7 +88,6 @@ To provide downloads, the download page and file distribution services receive y
 - **VATPRC Plugin — Local display, settings, logging and recording.** The communications panel may display pilot names, callsigns and frequencies supplied by vatSys, and retain recent transmitting callsigns, timestamps and frequencies in memory. The selected server address may be stored in vatSys user settings, and local runtime logs may contain callsigns and message-related diagnostic information. Once session recording is started, the plugin may save timestamps, tracks and simulated positions, flight plans and remarks, controller callsigns and frequencies, ATIS information, private messages and frequency text communications. If audio recording is enabled separately, transmitted and received voice communications are also saved. When a D-ATIS broadcast preview is copied, the plugin writes it to the system clipboard.
 - **VATPRC Plugin — Training rooms.** The host's device accepts unencrypted connections. Depending on the settings, other clients capable of reaching that device may also attempt to connect. The host can see the source IP addresses of connections and receives training callsigns, room codes and controller position status. Participants may receive information about other training positions, simulated traffic, flight plans and coordination status. A training identity is used when joining a room; existing VATSIM login credentials are not sent to the host.
 - **LiveArea — Active airspace and Notices to Airmen (NOTAMs).** LiveArea periodically queries VATPRC's official service, `wx.rudicloud.com`, for active airspace and may also retrieve NOTAMs for specified airports. This service is maintained by Division Director Rudi Zhang (VATPRC1). Requests may include airport codes. To prevent abuse of the service, request headers may contain the plugin version, the VATSIM membership ID (CID) obtained from vatSys and the address of the connected FSD server. These headers may be sent even when the user is not connected to an official VATSIM FSD server. The service can see the source IP address, request time and requested resource. LiveArea also sends requests to `files.vatprc.net` and `api.vatsim.net`, both of which receive the source IP address of the requests.
-- **Remote VSCS and vatSysExternalWindows — Remote communications panel and external windows.** Remote VSCS starts a browser-accessible interface when loaded and may provide callsigns, frequencies, frequency text communications and communications status to devices capable of accessing it. The external window interface of vatSysExternalWindows may provide track and data block information to connected devices. Both interfaces may also receive operational commands.
 
 ## Retention of sector-Related Data
 
@@ -117,7 +114,6 @@ vatSys attempts to load plugins from the `Plugins` directory of the current sect
 ### Usage Choices
 
 - **Avoid sending personal data to the LiveArea service.** If you do not wish `wx.rudicloud.com` to receive information such as your connection's source IP address, VATSIM membership ID (CID) or the address of the connected FSD server, you may uninstall LiveArea. After uninstalling the plugin, its active airspace and NOTAM functions will no longer be available. Uninstalling the plugin does not delete logs already retained on the server. Simply closing the plugin window or disconnecting from VATSIM may not stop requests.
-- **Restrict access to vatSys by other devices.** If remote access is not required, you may uninstall remote access plugins such as Remote VSCS and vatSysExternalWindows. If you still require these functions, you may configure your firewall to permit connections only from trusted devices. Plugins may accept connections in the background even when the browser page or external window is not open.
 - **Stop periodic weather requests from WX List.** WX List may be disabled in the Tools menu.
 - **Unlink your Navigraph account.** If you no longer want vatSys to use your linked Navigraph account to obtain navigation data updates, you may unlink the account in vatSys settings.
 - **Stop Hoppie queries or message exchanges.** Closing the DCL settings window stops that window from initiating new airport station queries. However, Hoppie may still receive or process requests sent before the window was closed. Closing the window does not terminate an established DCL/CPDLC session. To stop queries and message exchanges during a session, disconnect the relevant connection.
