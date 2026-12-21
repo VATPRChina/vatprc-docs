@@ -1,5 +1,7 @@
 # VATPRC vatSys 扇区包隐私政策
 
+[English](#vatprc-vatsys-sector-privacy-policy)
+
 ## 适用范围
 
 本政策适用于 VATPRC 发布的官方 vatSys 扇区包。VATPRC 承诺并有义务按照本政策开展其负责的个人信息处理活动。
@@ -65,3 +67,69 @@ vatSys 会尝试加载当前扇区配置的 `Plugins` 目录中的插件。部�
 根据适用法律，您可以请求查阅、复制、更正、删除或转移个人信息，要求限制处理、对处理提出异议、撤回同意，或向有管辖权的监管机构投诉。撤回同意不影响撤回前基于同意进行的处理。
 
 若请求仅涉及由 VATSIM 自行处理的账号数据，可通过 [VATSIM Membership Support](https://support.vatsim.net/open.php?topicId=2) 提出。
+
+# VATPRC vatSys sector Privacy Policy
+
+## Scope
+
+This Policy applies to the official vatSys sector published by VATPRC. VATPRC undertakes and is obliged to carry out the personal data processing activities for which it is responsible in accordance with this Policy.
+
+By downloading the sector and loading all or part of its contents, you accept this Policy. Where the law requires separate consent, VATPRC will obtain your consent before the relevant processing begins.
+
+Plugins included in the package may process personal data relating to pilots and other controllers in the same session, regardless of whether those individuals have installed the sector.
+
+## Downloads
+
+To provide downloads, the download page and file distribution services receive your source IP address and download requests. If you download the package through an official launcher that requires authentication, your VATSIM membership ID (CID), name and login token may be used to verify your identity and download permissions.
+
+## How Plugins Process Data
+
+- **VATPRC Plugin — Route, weather and controller position lookups.** The plugin automatically subscribes to route validation results by departure airport via `uniapi.vatprc.net`. When a manual recheck is requested, it sends the flight callsign. When the relevant CPDLC logon window is opened, it sends the controller position callsign to retrieve the station configuration. The WX List, which is enabled by default, periodically sends airport codes to this service to retrieve weather information and may also retrieve online ATIS information from the currently connected network. Some weather requests are made by vatSys itself. The communications panel and associated handover reminders retrieve callsigns and radio frequencies from VATSIM. When DCL settings are opened, the plugin may also retrieve a list of applicable airports from GitHub. These services receive the source IP address of the requests.
+- **VATPRC Plugin — Networked air traffic control.** The plugin exchanges flight plan updates, text communications and controller coordination information through the ATC network to which vatSys is currently connected. Where the relevant conditions are met, it may automatically update aircraft stand or clearance status. Network voice communications are handled through Audio for VATSIM (AFV), without requiring local audio recording to be enabled first. When connected to AFV and the relevant conditions are met, the plugin automatically monitors 121.500 MHz. Once a D-ATIS is published, other network users may retrieve the broadcast text. When voice is enabled, synthesized audio and broadcast parameters are sent to AFV, and changes in weather may trigger automatic rebroadcasts. Clearance messages or requests to amend a flight plan may be sent over a frequency and may also be visible to others monitoring that frequency. Flight plan amendment links contain the flight callsign; when such a link is opened, the VATPRC website may receive the callsign and the visitor's source IP address. During a DCL handover, the relevant controller positions may receive the flight callsign, original request, remarks, timestamps and processing status, and may also relay messages on behalf of others.
+- **VATPRC Plugin — Hoppie data link.** Hoppie receives the logon code, station or flight callsign, message type and content, and the source IP address of the connection. The DCL settings window may open automatically upon controller position SignOn. If an airport list is available and a logon code has been entered (including a newly entered or automatically populated code), the plugin may send the logon code and airport codes to retrieve station status without waiting for you to click “Connect”. Once a DCL/CPDLC connection is established, the plugin periodically checks for new messages and may automatically respond to certain requests. **Hoppie's message logs are publicly accessible, and personal data contained in messages may also be visible to others.**
+- **VATPRC Plugin — Local display, settings, logging and recording.** The communications panel may display pilot names, callsigns and frequencies supplied by vatSys, and retain recent transmitting callsigns, timestamps and frequencies in memory. The selected server address may be stored in vatSys user settings, and local runtime logs may contain callsigns and message-related diagnostic information. Once session recording is started, the plugin may save timestamps, tracks and simulated positions, flight plans and remarks, controller callsigns and frequencies, ATIS information, private messages and frequency text communications. If audio recording is enabled separately, transmitted and received voice communications are also saved. When a D-ATIS broadcast preview is copied, the plugin writes it to the system clipboard.
+- **VATPRC Plugin — Training rooms.** The host's device accepts unencrypted connections. Depending on the settings, other clients capable of reaching that device may also attempt to connect. The host can see the source IP addresses of connections and receives training callsigns, room codes and controller position status. Participants may receive information about other training positions, simulated traffic, flight plans and coordination status. A training identity is used when joining a room; existing VATSIM login credentials are not sent to the host.
+- **LiveArea — Active airspace and Notices to Airmen (NOTAMs).** LiveArea periodically queries VATPRC's official service, `wx.rudicloud.com`, for active airspace and may also retrieve NOTAMs for specified airports. This service is maintained by Division Director Rudi Zhang (VATPRC1). Requests may include airport codes. To prevent abuse of the service, request headers may contain the plugin version, the VATSIM membership ID (CID) obtained from vatSys and the address of the connected FSD server. These headers may be sent even when the user is not connected to an official VATSIM FSD server. The service can see the source IP address, request time and requested resource. LiveArea also sends requests to `files.vatprc.net` and `api.vatsim.net`, both of which receive the source IP address of the requests.
+- **Remote VSCS and vatSysExternalWindows — Remote communications panel and external windows.** Remote VSCS starts a browser-accessible interface when loaded and may provide callsigns, frequencies, frequency text communications and communications status to devices capable of accessing it. The external window interface of vatSysExternalWindows may provide track and data block information to connected devices. Both interfaces may also receive operational commands.
+
+## Retention of sector-Related Data
+
+- **VATPRC flight data:** VATPRC retains flight plans and real-time flight data obtained from VATSIM for flights departing from, arriving in or overflying mainland China or Mongolia, regardless of whether the pilot has accessed VATPRC services. The retention period is 90 days, starting from the later of the date the flight plan was filed and the date the flight ended.
+- **VATPRC website access and account data:** To maintain service availability and protect accounts, VATPRC may record source IP addresses, browser identifiers, language and interface preferences, and Discord user identifiers associated with the use of relevant services. General website access records are retained for 90 days from the date of access. VATPRC account data may be used to verify identity and download permissions when logging in to download files. There is no fixed retention period for account records. Under the current procedure, account records are retained for 90 days after a data deletion request is submitted to VATSIM. You may also submit a deletion request directly to VATPRC.
+- **LiveArea request logs:** Request logs for `wx.rudicloud.com` may record request times, users' CIDs, the IP addresses of accessed servers, users' IP addresses and the content accessed. These request logs are retained for 10 days.
+- **Hoppie:** According to [Hoppie's privacy information](https://www.hoppie.nl/acars/system/register.html), messages are retained in its queue and public logs for approximately 24 hours, and accounts are deleted after 120 consecutive days of inactivity. Other individuals may retain copies of messages. After a successful connection, the plugin attempts to store the logon code in protected settings associated with the current Windows user for subsequent use with DCL/CPDLC. These local settings are not subject to Hoppie's retention periods.
+- **Local session recordings:** Recordings and associated audio files are stored in `Documents/vatSys Files/Recordings`. The plugin does not automatically upload or periodically delete them. When playing back a compressed recording, the plugin generates a local temporary file and deletes it when the file is closed normally.
+
+**Storage and processing locations.** VATPRC services may store or process data in Singapore, Japan, Austria, mainland China, Hong Kong, the United States or Mongolia. The specific locations vary by service.
+
+## Disclaimer: vatSys and Third-Party Plugins
+
+The sector includes plugins developed by VATPRC as well as third-party plugins. A list of included components is available on the download page. vatSys is independently maintained by its developer. Data processing for which the vatSys developer, third-party plugin developers or other third-party service providers are independently responsible is not covered by this Policy. This Policy provides no guarantees regarding third-party data processing, regardless of whether the third-party plugin is included in the package or installed separately.
+
+When VATSIM or VATPRC services are accessed through vatSys or any plugin, the privacy policies of the respective services remain applicable.
+
+vatSys connects to the internet on startup to check for software updates. If a Navigraph account is linked, it also checks for navigation data updates. Relevant settings are described in the [official vatSys documentation](https://virtualairtrafficsystem.com/docs/settings/). For information about how VATSIM and Navigraph process data, please refer to the [VATSIM Privacy Policy](https://vatsim.net/docs/policy/privacy-policy/) and the [Navigraph Privacy Policy](https://navigraph.com/legal/privacy-policy/), respectively.
+
+vatSys attempts to load plugins from the `Plugins` directory of the current sector configuration. Some plugins may write local logs, send data to external services or allow access by other devices as soon as they are loaded. Plugins not individually listed in this Policy may also process data.
+
+## Your Choices and Rights
+
+### Usage Choices
+
+- **Avoid sending personal data to the LiveArea service.** If you do not wish `wx.rudicloud.com` to receive information such as your connection's source IP address, VATSIM membership ID (CID) or the address of the connected FSD server, you may uninstall LiveArea. After uninstalling the plugin, its active airspace and NOTAM functions will no longer be available. Uninstalling the plugin does not delete logs already retained on the server. Simply closing the plugin window or disconnecting from VATSIM may not stop requests.
+- **Restrict access to vatSys by other devices.** If remote access is not required, you may uninstall remote access plugins such as Remote VSCS and vatSysExternalWindows. If you still require these functions, you may configure your firewall to permit connections only from trusted devices. Plugins may accept connections in the background even when the browser page or external window is not open.
+- **Stop periodic weather requests from WX List.** WX List may be disabled in the Tools menu.
+- **Unlink your Navigraph account.** If you no longer want vatSys to use your linked Navigraph account to obtain navigation data updates, you may unlink the account in vatSys settings.
+- **Stop Hoppie queries or message exchanges.** Closing the DCL settings window stops that window from initiating new airport station queries. However, Hoppie may still receive or process requests sent before the window was closed. Closing the window does not terminate an established DCL/CPDLC session. To stop queries and message exchanges during a session, disconnect the relevant connection.
+- **Delete a locally stored Hoppie logon code.** Disconnecting does not delete the logon code. You may exit vatSys, back up your local user settings and remove the `EncryptedLogonCode` entry from the `VATPRC.Hoppie` settings group without deleting the entire settings file.
+- **Stop recording or delete local recording files.** Session recording may be stopped using “STOP RECORD”. Simply closing the window does not stop recording. Recording files and associated audio may be deleted manually. Sharing recordings publicly may disclose other individuals' communications.
+- **Restrict access to training rooms.** When hosting a training room, you may use a trusted network and share the room code only with intended participants.
+- **Avoid running unnecessary plugins or sharing unnecessary personal data.** After updating the sector, you may check whether older plugins remain in your current configuration. Before installing plugins independently, you may also review the privacy information provided by their developers. Before submitting logs or screenshots, you may remove login credentials, private messages and other unnecessary personal data.
+
+### Privacy Requests
+
+Regardless of whether you have installed the sector, you may contact [feedback@vatprc.net](mailto:feedback@vatprc.net) or VATPRC4 at [weiqi.yu@vatprc.net](mailto:weiqi.yu@vatprc.net) with questions about this Policy, session data or other privacy matters. You may also use these email addresses to exercise your rights regarding personal data processed by VATPRC under this Policy.
+
+Subject to applicable law, you may request access to, a copy of, rectification, erasure or portability of your personal data, request restriction of processing, object to processing, withdraw consent or lodge a complaint with a competent supervisory authority. Withdrawal of consent does not affect the lawfulness of processing based on consent before its withdrawal.
+
+If your request relates solely to account data processed independently by VATSIM, you may submit it through [VATSIM Membership Support](https://support.vatsim.net/open.php?topicId=2).
