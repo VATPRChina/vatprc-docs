@@ -509,26 +509,28 @@ async fn hong_kong_preferred_routes_validate_only_their_segment_coverage() {
             assert_eq!(routes[1].raw_route, "LEKEN DCT ABBEY DCT LELIM");
         }
     }
-    // A Hong Kong match must not suppress the directional altitude fallback
-    // when the mainland part of a mainland departure remains unmatched.
-    let route = parse_route(&navdata, "ZSPD PONAB DCT LELIM V591 ABBEY VHHH")
-        .await
-        .unwrap();
+    // Only mainland definitions affect the directional fallback.
     let flight = Flight::from(
         serde_json::from_value::<TemporaryFlightQuery>(serde_json::json!({
             "departure": "ZSPD", "arrival": "VHHH", "aircraft": "B738", "cruising_level": 32000
         }))
         .unwrap(),
     );
-    let checks = validate_route(&flight, &route, &navdata).await.unwrap();
-    assert_eq!(
-        checks
+    for (raw, expected) in [
+        (
+            "ZSPD PONAB DCT LELIM V591 ABBEY VHHH",
+            ValidatorStatus::Suppressed,
+        ),
+        ("ZSPD PONAB DCT BEGMO", ValidatorStatus::Rejected),
+    ] {
+        let route = parse_route(&navdata, raw).await.unwrap();
+        let checks = validate_route(&flight, &route, &navdata).await.unwrap();
+        let directional = checks
             .iter()
             .find(|check| check.id == ValidatorIdentifier::DirectionalCruiseAltitude)
-            .unwrap()
-            .status,
-        ValidatorStatus::Rejected
-    );
+            .unwrap();
+        assert_eq!(directional.status, expected, "{raw}");
+    }
 
     drop(navdata);
     std::fs::remove_dir_all(directory).unwrap();

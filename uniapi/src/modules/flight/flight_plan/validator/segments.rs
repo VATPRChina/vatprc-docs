@@ -35,23 +35,26 @@ pub(crate) fn validate_analyzed_route(
     reports: &[SegmentMatchReport<'_>],
     navdata: &NavdataService,
 ) -> Vec<ValidatorExecution> {
+    // Hong Kong definitions do not govern mainland flight levels.
+    let mainland = segments
+        .iter()
+        .zip(reports)
+        .filter(|(segment, _)| segment.kind == SegmentKind::Mainland)
+        .map(|(_, report)| report);
+    let hong_kong_only = mainland.clone().next().is_none()
+        && segments
+            .iter()
+            .any(|segment| segment.kind == SegmentKind::HongKong);
     let context = ValidationContext {
         flight,
         route,
-        preferred_route: segments
-            .iter()
-            .zip(reports)
-            // Hong Kong matches must not suppress the mainland directional check.
-            .filter(|(segment, _)| segment.kind == SegmentKind::Mainland)
-            .find_map(|(_, report)| report.selected().map(|candidate| &candidate.preferred)),
-        preferred_routes: &[],
+        preferred_route: mainland
+            .clone()
+            .find_map(|report| report.selected().map(|candidate| &candidate.preferred)),
+        preferred_routes: &mainland
+            .flat_map(|report| &report.preferred_routes)
+            .collect::<Vec<_>>(),
     };
-    let hong_kong_only = segments
-        .iter()
-        .any(|segment| segment.kind == SegmentKind::HongKong)
-        && !segments
-            .iter()
-            .any(|segment| segment.kind == SegmentKind::Mainland);
     let mut results = validate_flight_checks(&context, navdata, !hong_kong_only);
     for (original, report) in segments.iter().zip(reports) {
         if original.kind == SegmentKind::International {

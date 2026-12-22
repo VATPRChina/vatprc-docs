@@ -42,7 +42,7 @@ impl Validator for PreferredRouteCruiseAltitudeValidator {
     }
 }
 
-/// For unmatched routes departing China, use the first leg's metric altitude direction.
+/// For departures from China without preferred routes, use the first leg's metric altitude direction.
 pub struct DirectionalCruiseAltitudeValidator;
 
 impl Validator for DirectionalCruiseAltitudeValidator {
@@ -50,7 +50,7 @@ impl Validator for DirectionalCruiseAltitudeValidator {
     const FIELD: ValidationField = ValidationField::CruisingLevel;
 
     fn validate(context: &ValidationContext<'_>, _navdata: &NavdataService) -> CheckResult {
-        if context.preferred_route.is_some() {
+        if context.preferred_route.is_some() || !context.preferred_routes.is_empty() {
             return result::<Self>(ValidatorStatus::Suppressed, Vec::new());
         }
         let departure = context
