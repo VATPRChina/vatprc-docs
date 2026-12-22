@@ -31,8 +31,6 @@ pub struct Segment<'l> {
     pub route: RouteSegment<'l>,
     /// Full connected path, retained for airport-to-border lookups after regional cuts.
     pub(crate) connected_route: RouteSegment<'l>,
-    /// Airport pair of the connected route, retained across China border cuts.
-    pub(crate) airport_pair: Option<(&'l str, &'l str)>,
     enter: Option<(&'l AnyFix, &'l AnyFix)>,
     exit: Option<(&'l AnyFix, &'l AnyFix)>,
 }
@@ -73,54 +71,6 @@ impl<'l> Segment<'l> {
     }
     pub fn get_cross_border_exit_end_fix(&self) -> Option<&'l AnyFix> {
         self.exit.map(|(_, end)| end)
-    }
-
-    pub(crate) fn endpoint_variants(&self) -> Vec<(bool, RouteSegment<'l>)> {
-        let len = self.route.legs.len();
-        let airport_pair =
-            self.get_route_start_airport().is_some() && self.get_route_end_airport().is_some();
-        let mut variants = Vec::new();
-        if airport_pair {
-            variants.push((true, self.route));
-        }
-        let mut starts = Vec::new();
-        let mut ends = Vec::new();
-        if self.get_route_start_airport().is_some() {
-            starts.push(0);
-        }
-        if self.enter.is_some() {
-            starts.push(0);
-        }
-        if starts.is_empty() {
-            starts.push(0);
-        }
-        if self.get_route_end_airport().is_some() {
-            ends.push(len);
-        }
-        if self.exit.is_some() {
-            ends.push(len);
-        }
-        if ends.is_empty() {
-            ends.push(len);
-        }
-        starts.sort_unstable();
-        starts.dedup();
-        ends.sort_unstable();
-        ends.dedup();
-        for start in starts {
-            for &end in &ends {
-                if start < end && !(airport_pair && start == 0 && end == len) {
-                    variants.push((
-                        false,
-                        RouteSegment {
-                            legs: &self.route.legs[start..end],
-                            start_index: self.route.start_index + start,
-                        },
-                    ));
-                }
-            }
-        }
-        variants
     }
 }
 
@@ -204,7 +154,6 @@ impl<'b> RouteSegmenter<'b> {
                         start_index: segment.route.start_index + start,
                     },
                     connected_route: segment.connected_route,
-                    airport_pair: None,
                     enter: None,
                     exit: None,
                 });
@@ -223,12 +172,6 @@ impl<'b> RouteSegmenter<'b> {
         let connected_route = RouteSegment {
             legs,
             start_index: offset,
-        };
-        let airport_pair = match (&legs[0].from, &legs[legs.len() - 1].to) {
-            (AnyFix::Airport(departure), AnyFix::Airport(arrival)) => {
-                Some((departure.identifier.as_str(), arrival.identifier.as_str()))
-            }
-            _ => None,
         };
         // Unknown fixes are skipped only for geographical classification. They
         // stay in the borrowed path and still participate in exact matching.
@@ -277,7 +220,6 @@ impl<'b> RouteSegmenter<'b> {
                         start_index: offset + covered,
                     },
                     connected_route,
-                    airport_pair: None,
                     enter: None,
                     exit: None,
                 });
@@ -290,7 +232,6 @@ impl<'b> RouteSegmenter<'b> {
                         start_index: offset + start,
                     },
                     connected_route,
-                    airport_pair,
                     enter: enter.map(|(a, b)| (fix(a), fix(b))),
                     exit: exit.map(|(a, b)| (fix(a), fix(b))),
                 });
@@ -306,7 +247,6 @@ impl<'b> RouteSegmenter<'b> {
                     start_index: offset + covered,
                 },
                 connected_route,
-                airport_pair: None,
                 enter: None,
                 exit: None,
             });

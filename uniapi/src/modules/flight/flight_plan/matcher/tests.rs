@@ -295,7 +295,7 @@ async fn airport_pair_definitions_reject_a_matching_border_route_via_abbey() {
         assert_eq!(check.status, expected_status);
         if expected_status == ValidatorStatus::Rejected {
             let mut border_only = *mainland;
-            border_only.airport_pair = None;
+            border_only.connected_route = mainland.route;
             assert_eq!(
                 matcher
                     .match_segment(&border_only)
@@ -319,6 +319,7 @@ async fn airport_pair_definitions_reject_a_matching_border_route_via_abbey() {
 }
 
 const HONG_KONG_FIXTURE: &str = r#"
+DELETE FROM Routes WHERE Dep != '' AND Arr != '';
 CREATE TABLE tbl_uf_fir_uir (area_code TEXT, fir_uir_identifier TEXT, fir_uir_indicator TEXT, seqno INTEGER, boundary_via TEXT, fir_uir_latitude REAL, fir_uir_longitude REAL);
 INSERT INTO tbl_uf_fir_uir VALUES
 ('PAC','VHHK','F',10,'H ',21,113),
@@ -576,7 +577,6 @@ async fn hong_kong_retrieves_departure_definition_and_rejects_a_direct_shortcut(
     .execute(&db)
     .await
     .unwrap();
-    db.close().await;
     let navdata = NavdataService::with_preferred_routes_path(path.to_str().unwrap(), &path)
         .await
         .unwrap();
@@ -654,8 +654,45 @@ async fn hong_kong_retrieves_departure_definition_and_rejects_a_direct_shortcut(
         .find(|segment| segment.kind == SegmentKind::HongKong)
         .unwrap();
     assert!(matcher.preferred_routes(hk).await.unwrap().is_empty());
+
+    // All four groups exist for the same transit. Remove each winner to expose the next.
+    sqlx::raw_sql(r#"
+        UPDATE Routes SET Route = 'VIBOS R473 ' || Route;
+        INSERT INTO Routes VALUES
+            ('ZGGG','WSSS','','','pair','','','','VIBOS R473 SIERA DCT MULET DCT SKATE V652 SABNO DCT DALRA',''),
+            ('','WSSS','SIERA','','arrival','','','','SIERA DCT MULET DCT SKATE V652 SABNO DCT DALRA',''),
+            ('','','SIERA','SABNO','transit','','','','SIERA DCT MULET DCT SKATE V652 SABNO','');
+    "#).execute(&db).await.unwrap();
+    let route = parse_route(
+        &navdata,
+        "ZGGG VIBOS R473 SIERA DCT MULET DCT SKATE V652 SABNO DALRA WSSS",
+    )
+    .await
+    .unwrap();
+    let segments = RouteSegmenter::new(navdata.china_boundaries())
+        .with_hong_kong_boundary(navdata.hong_kong_boundary())
+        .segment(&route.legs);
+    let hk = segments
+        .iter()
+        .find(|s| s.kind == SegmentKind::HongKong)
+        .unwrap();
+    for name in ["pair", "ZGGG-Dep-4", "arrival", "transit"] {
+        let report = matcher.inspect_segment(hk).await.unwrap();
+        assert_eq!(report.candidates.len(), 1, "{name}");
+        assert_eq!(report.selected().unwrap().preferred.name, name);
+        sqlx::query("DELETE FROM Routes WHERE Name = ?")
+            .bind(name)
+            .execute(&db)
+            .await
+            .unwrap();
+    }
+    db.close().await;
     drop(navdata);
     std::fs::remove_dir_all(directory).unwrap();
+}
+
+fn routes_match(actual: &[ResolvedLeg], expected: &[ResolvedLeg]) -> bool {
+    super::routes_match(actual, expected, (false, false))
 }
 
 fn matching_fixture() -> Vec<ResolvedLeg> {

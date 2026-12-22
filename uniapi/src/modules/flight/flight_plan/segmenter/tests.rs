@@ -231,11 +231,6 @@ fn route_dto_preserves_global_leg_indices_and_terminal_kinds() {
     assert_eq!(dto["segments"][1]["legs"][0]["leg_kind"], "enroute");
     assert!(dto["segments"][1]["legs"][0]["route_ident"].is_null());
     assert_eq!(dto["segments"][1]["legs"][1]["leg_kind"], "star");
-    for segment in &segments {
-        for (_, variant) in segment.endpoint_variants() {
-            assert!(variant.end_index() <= segment.route.end_index());
-        }
-    }
     let indices: Vec<_> = dto["segments"]
         .as_array()
         .unwrap()
@@ -280,10 +275,6 @@ fn unresolved_entry_chain_stays_international_until_first_china_fix() {
         Some(&fix(130.))
     );
     assert_eq!(mainland.get_cross_border_enter_end_fix(), Some(&fix(110.)));
-    for (_, variant) in mainland.endpoint_variants() {
-        assert_eq!(variant.start_index, mainland.route.start_index);
-        assert!(variant.end_index() <= mainland.route.end_index());
-    }
 }
 
 #[test]

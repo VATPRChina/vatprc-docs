@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use super::segmenter::enroute;
 use super::{ParseRouteError, RouteSegment, Segment, SegmentKind, parse_route};
 use crate::modules::flight::flight_plan::validator::ValidatorError;
@@ -43,7 +41,8 @@ impl<'s> PreferredRouteMatcher<'s> {
     ) -> Result<SegmentMatchReport<'l>, ValidatorError> {
         let mut preferred_routes = Vec::new();
         let mut candidates = Vec::new();
-        for (coverage, preferred) in self.candidates(*segment).await? {
+        for preferred in self.preferred_routes(segment).await? {
+            let coverage = segment.route;
             let (matched, error) = self.match_outcome(coverage, &preferred).await?;
             preferred_routes.push(preferred.clone());
             candidates.push(RouteMatchAttempt {
@@ -66,19 +65,9 @@ impl<'s> PreferredRouteMatcher<'s> {
         &self,
         segment: &Segment<'_>,
     ) -> Result<Option<PreferredRoute>, ValidatorError> {
-        Ok(self
-            .match_with_coverage(*segment)
-            .await?
-            .map(|(_, route)| route))
-    }
-
-    async fn match_with_coverage<'l>(
-        &self,
-        segment: Segment<'l>,
-    ) -> Result<Option<(RouteSegment<'l>, PreferredRoute)>, ValidatorError> {
-        for (variant, preferred) in self.candidates(segment).await? {
-            if self.matches(variant, &preferred).await? {
-                return Ok(Some((variant, preferred)));
+        for preferred in self.preferred_routes(segment).await? {
+            if self.match_outcome(segment.route, &preferred).await?.0 {
+                return Ok(Some(preferred));
             }
         }
         Ok(None)
@@ -90,10 +79,7 @@ impl<'s> PreferredRouteMatcher<'s> {
     ) -> Result<Vec<(RouteSegment<'l>, Option<PreferredRoute>)>, ValidatorError> {
         let mut matches = Vec::new();
         for segment in segments {
-            matches.push(match self.match_with_coverage(segment).await? {
-                Some((coverage, route)) => (coverage, Some(route)),
-                None => (segment.route, None),
-            });
+            matches.push((segment.route, self.match_segment(&segment).await?));
         }
         Ok(matches)
     }
@@ -102,52 +88,51 @@ impl<'s> PreferredRouteMatcher<'s> {
         &self,
         segment: &Segment<'_>,
     ) -> Result<Vec<PreferredRoute>, ValidatorError> {
-        Ok(self
-            .candidates(*segment)
-            .await?
-            .into_iter()
-            .map(|(_, route)| route)
-            .collect())
-    }
-
-    async fn candidates<'l>(
-        &self,
-        segment: Segment<'l>,
-    ) -> Result<Vec<(RouteSegment<'l>, PreferredRoute)>, ValidatorError> {
         if segment.kind == SegmentKind::International {
             return Ok(Vec::new());
         }
-        let endpoints = candidate_endpoints(segment);
-        // The first endpoint kind with definitions is authoritative. A filed
-        // path mismatch must not enable a lower-priority border fallback.
-        for airport_pair in [true, false] {
-            let mut candidates = Vec::new();
-            for &(pair, coverage, (from, to)) in &endpoints {
-                if pair != airport_pair {
-                    continue;
-                }
-                candidates.extend(
-                    self.navdata
-                        .list_preferred_routes(from, to)
-                        .await
-                        .map_err(ValidatorError::Navdata)?
-                        .into_iter()
-                        .map(|route| (coverage, route)),
-                );
-            }
-            if !candidates.is_empty() {
-                return Ok(candidates);
+        let legs = segment.connected_route.legs;
+        let dep = legs.first().and_then(|leg| match &leg.from {
+            AnyFix::Airport(airport) => Some(airport.identifier.as_str()),
+            _ => None,
+        });
+        let arr = legs.last().and_then(|leg| match &leg.to {
+            AnyFix::Airport(airport) => Some(airport.identifier.as_str()),
+            _ => None,
+        });
+        let enter = segment
+            .route
+            .legs
+            .first()
+            .and_then(|leg| leg.from.identifier())
+            .filter(|id| Some(*id) != dep);
+        let leave = segment
+            .route
+            .legs
+            .last()
+            .and_then(|leg| leg.to.identifier())
+            .filter(|id| Some(*id) != arr);
+
+        // A path mismatch cannot enable a lower-priority group.
+        for (from, to) in [
+            dep.zip(arr),
+            dep.zip(leave),
+            enter.zip(arr),
+            enter.zip(leave),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let routes = self
+                .navdata
+                .list_preferred_routes(from, to)
+                .await
+                .map_err(ValidatorError::Navdata)?;
+            if !routes.is_empty() {
+                return Ok(routes);
             }
         }
         Ok(Vec::new())
-    }
-
-    async fn matches(
-        &self,
-        segment: RouteSegment<'_>,
-        preferred: &PreferredRoute,
-    ) -> Result<bool, ValidatorError> {
-        Ok(self.match_outcome(segment, preferred).await?.0)
     }
 
     async fn match_outcome(
@@ -185,84 +170,45 @@ impl<'s> PreferredRouteMatcher<'s> {
             }
             Err(error) => return Err(error.into()),
         };
-        Ok((routes_match(segment.legs, &expected.legs), None))
+        let outside = (
+            segment
+                .legs
+                .first()
+                .and_then(|leg| leg.from.identifier())
+                .is_some_and(|id| !id.eq_ignore_ascii_case(&preferred.departure)),
+            segment
+                .legs
+                .last()
+                .and_then(|leg| leg.to.identifier())
+                .is_some_and(|id| !id.eq_ignore_ascii_case(&preferred.arrival)),
+        );
+        Ok((routes_match(segment.legs, &expected.legs, outside), None))
     }
 }
 
-/// Use the flight's airports for preferred-route lookup while matching only
-/// the segment coverage. Border-keyed routes remain fallback candidates.
-fn candidate_endpoints<'l>(
-    segment: Segment<'l>,
-) -> Vec<(bool, RouteSegment<'l>, (&'l str, &'l str))> {
-    let mut variants = Vec::new();
-    let mut seen = HashSet::new();
-    if let Some((from, to)) = segment.airport_pair {
-        seen.insert((from.to_ascii_uppercase(), to.to_ascii_uppercase()));
-        variants.push((true, segment.route, (from, to)));
-    }
-    // A Hong Kong visit may start after a mainland departure or end before
-    // a mainland arrival. Keep airport-to-border definitions eligible while
-    // comparing only the Hong Kong legs.
-    if segment.kind == SegmentKind::HongKong
-        && let Some((from, to)) = endpoints(segment.route)
-    {
-        let legs = segment.connected_route.legs;
-        let departure = legs.first().and_then(|leg| match &leg.from {
-            AnyFix::Airport(airport) => Some(airport.identifier.as_str()),
-            _ => None,
-        });
-        let arrival = legs.last().and_then(|leg| match &leg.to {
-            AnyFix::Airport(airport) => Some(airport.identifier.as_str()),
-            _ => None,
-        });
-        let departure = departure.filter(|_| segment.get_route_end_airport().is_none());
-        let arrival = arrival.filter(|_| segment.get_route_start_airport().is_none());
-        for (from, to) in departure
-            .map(|airport| (airport, to))
-            .into_iter()
-            .chain(arrival.map(|airport| (from, airport)))
-        {
-            if seen.insert((from.to_ascii_uppercase(), to.to_ascii_uppercase())) {
-                variants.push((false, segment.route, (from, to)));
-            }
-        }
-    }
-    for (airport_pair, coverage) in segment.endpoint_variants() {
-        if let Some((from, to)) = endpoints(coverage)
-            && seen.insert((from.to_ascii_uppercase(), to.to_ascii_uppercase()))
-        {
-            variants.push((airport_pair, coverage, (from, to)));
-        }
-    }
-    variants
-}
-
-fn endpoints(variant: RouteSegment<'_>) -> Option<(&str, &str)> {
-    Some((
-        variant.legs.first()?.from.identifier()?,
-        variant.legs.last()?.to.identifier()?,
-    ))
-}
-
-/// A filed SID/STAR may overlap the preferred route's ends. An airport connection
-/// alone must still join the preferred route at its endpoint. Border endpoints always
-/// coincide with the preferred path's endpoints.
-fn routes_match(actual: &[ResolvedLeg], expected: &[ResolvedLeg]) -> bool {
+/// Only airport keys beyond the segment and filed procedures allow overlap.
+fn routes_match(
+    actual: &[ResolvedLeg],
+    expected: &[ResolvedLeg],
+    (before, after): (bool, bool),
+) -> bool {
     let departure = actual
         .iter()
         .take_while(|leg| leg.kind == LegKind::Sid || matches!(leg.from, AnyFix::Airport(_)));
-    let trim_start = actual
-        .first()
-        .is_some_and(|leg| matches!(leg.from, AnyFix::Airport(_)))
-        && departure.clone().any(|leg| leg.kind == LegKind::Sid);
+    let trim_start = before
+        || actual
+            .first()
+            .is_some_and(|leg| matches!(leg.from, AnyFix::Airport(_)))
+            && departure.clone().any(|leg| leg.kind == LegKind::Sid);
     let arrival = actual
         .iter()
         .rev()
         .take_while(|leg| leg.kind == LegKind::Star || matches!(leg.to, AnyFix::Airport(_)));
-    let trim_end = actual
-        .last()
-        .is_some_and(|leg| matches!(leg.to, AnyFix::Airport(_)))
-        && arrival.clone().any(|leg| leg.kind == LegKind::Star);
+    let trim_end = after
+        || actual
+            .last()
+            .is_some_and(|leg| matches!(leg.to, AnyFix::Airport(_)))
+            && arrival.clone().any(|leg| leg.kind == LegKind::Star);
     let (Some((from, actual, to)), Some((expected_from, expected, expected_to))) =
         (enroute(actual), enroute(expected))
     else {
