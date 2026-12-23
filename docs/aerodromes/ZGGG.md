@@ -610,9 +610,9 @@ A、B 类航空器高度 300m，C、D 类航空器高度 500-600m。
 | 离场点 | 主用跑道   | 主用离场程序 |
 | :----- | :--------- | :----------- |
 | APEKU  | 01R,02L | APEKU-9      |
-| AGVIL  | 01R,02L    | AGVIL-9      |
-| VIBOS  | 01R,02L    | VIBOS-9      |
-| SAREX  | 01R,02L    | SAREX-9      |
+| AGVIL  | 01R,02L | AGVIL-9      |
+| VIBOS  | 01R,02L | VIBOS-9      |
+| SAREX  | 01R,02L | SAREX-9      |
 | BOVMA  | 02L        | BOVMA-9      |
 | BOVMA  | 03         | BOVMA-7      |
 | LMN    | 02L        | LMN-9        |
