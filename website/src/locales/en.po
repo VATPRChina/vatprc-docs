@@ -529,6 +529,9 @@ msgstr "Cruising level type mismatch"
 msgid "crusing level of {allowed}"
 msgstr "crusing level of {allowed}"
 
+msgid "CSV columns: dep, dep_time, arr, arr_time, callsign, aircraft_type_icao (UTC time in yyyy-MM-dd HH:mm; arr_time, callsign, and aircraft_type_icao are optional; header row is optional)."
+msgstr "CSV columns: dep, dep_time, arr, arr_time, callsign, aircraft_type_icao (UTC time in yyyy-MM-dd HH:mm; arr_time, callsign, and aircraft_type_icao are optional; header row is optional)."
+
 msgid "CTOT"
 msgstr "CTOT"
 
@@ -715,6 +718,9 @@ msgstr "Export slots"
 msgid "Failed to delete ATC position"
 msgstr "Failed to delete ATC position"
 
+msgid "Failed to export slots."
+msgstr "Failed to export slots."
+
 msgid "Failed to fetch contents due to {detail}."
 msgstr "Failed to fetch contents due to {detail}."
 
@@ -780,9 +786,6 @@ msgstr "Field type"
 
 msgid "Fields"
 msgstr "Fields"
-
-msgid "File format: CSV with dep, dep_time (yyyy-MM-dd HH:mm), arr, arr_time (yyyy-MM-dd HH:mm), callsign, aircraft_type_icao"
-msgstr "File format: CSV with dep, dep_time (yyyy-MM-dd HH:mm), arr, arr_time (yyyy-MM-dd HH:mm), callsign, aircraft_type_icao"
 
 msgid "Filter sectors by controller type"
 msgstr "Filter sectors by controller type"
@@ -954,6 +957,18 @@ msgstr "Invalid aircraft type"
 msgid "Invalid airport"
 msgstr "Invalid airport"
 
+msgid "Invalid arr_time on line {lineNumber}: expected yyyy-MM-dd HH:mm in UTC."
+msgstr "Invalid arr_time on line {lineNumber}: expected yyyy-MM-dd HH:mm in UTC."
+
+msgid "Invalid CSV format on line {lineNumber}: dep, dep_time, and arr are required."
+msgstr "Invalid CSV format on line {lineNumber}: dep, dep_time, and arr are required."
+
+msgid "Invalid dep_time on line {lineNumber}: expected yyyy-MM-dd HH:mm in UTC."
+msgstr "Invalid dep_time on line {lineNumber}: expected yyyy-MM-dd HH:mm in UTC."
+
+msgid "Invalid time range on line {lineNumber}: arr_time must be after dep_time."
+msgstr "Invalid time range on line {lineNumber}: arr_time must be after dep_time."
+
 msgid "Join the controller team"
 msgstr "Join the controller team"
 
@@ -1106,6 +1121,9 @@ msgstr "Moodle"
 
 msgid "Moodle account already exists"
 msgstr "Moodle account already exists"
+
+msgid "Must be a valid HTTP or HTTPS URL"
+msgstr "Must be a valid HTTP or HTTPS URL"
 
 msgid "My account belongs to VATPRC division."
 msgstr "My account belongs to VATPRC division."

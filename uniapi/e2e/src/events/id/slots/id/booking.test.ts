@@ -139,6 +139,7 @@ const test = baseTest
   });
 
 test("PUT /api/events/{event_id}/slots/{slot_id}/booking books a slot", async ({
+  coordinator,
   user,
   event,
   slot,
@@ -172,12 +173,12 @@ test("PUT /api/events/{event_id}/slots/{slot_id}/booking books a slot", async ({
 
   const controller = await getClient(["controller"]);
   const params = { path: { event_id: event.id } };
-  for (const client of [await getClient(), user, controller]) {
+  for (const client of [await getClient(), user, controller, coordinator]) {
     const slots = await client.GET("/api/events/{event_id}/slots", { params });
     expect(slots.response.status).toBe(200);
     const listed = slots.data?.find((item) => item.id === slot.id);
     expect(listed?.booking?.user).toEqual(
-      client === controller
+      client === controller || client === coordinator
         ? expect.objectContaining({ id: booking.data!.user_id })
         : null,
     );
@@ -285,6 +286,71 @@ test("already booked slot cannot be booked by another user", async ({
   expect(booking.error).toBeTruthy();
   expect(booking.response.status).toBe(409);
   expect(booking.data).toBeFalsy();
+});
+
+test("user cannot self-book more than one slot in the same event", async ({
+  coordinator,
+  user,
+  event,
+  airspace,
+  slot,
+}) => {
+  const secondSlot = await coordinator.POST("/api/events/{event_id}/slots", {
+    params: { path: { event_id: event.id } },
+    body: {
+      airspace_id: airspace.id,
+      enter_at: "2031-10-20T11:00:00Z",
+      leave_at: "2031-10-20T13:00:00Z",
+      callsign: "CES5101",
+      aircraft_type_icao: "A333",
+    },
+  });
+  expect(secondSlot.response.status).toBe(200);
+
+  const concurrentResults = await Promise.all([
+    user.PUT("/api/events/{event_id}/slots/{slot_id}/booking", {
+      params: { path: { event_id: event.id, slot_id: slot.id } },
+      body: {},
+    }),
+    user.PUT("/api/events/{event_id}/slots/{slot_id}/booking", {
+      params: { path: { event_id: event.id, slot_id: secondSlot.data!.id } },
+      body: {},
+    }),
+  ]);
+
+  const statuses = concurrentResults.map((r) => r.response.status).sort();
+  expect(statuses).toEqual([200, 409]);
+  const rejected = concurrentResults.find((r) => r.response.status === 409)!;
+  expect(rejected.error).toEqual({
+    detail: "event slot booking limit reached",
+    status: 409,
+    title: "event slot booking limit reached",
+    type: "urn:vatprc-uniapi-error:slot-booking-limit-reached",
+  });
+
+  const succeededSlotId =
+    concurrentResults[0].response.status === 200
+      ? slot.id
+      : secondSlot.data!.id;
+  const remainingSlotId =
+    succeededSlotId === slot.id ? secondSlot.data!.id : slot.id;
+
+  const cancelled = await user.DELETE(
+    "/api/events/{event_id}/slots/{slot_id}/booking",
+    {
+      params: { path: { event_id: event.id, slot_id: succeededSlotId } },
+    },
+  );
+  expect(cancelled.response.status).toBe(200);
+
+  const rebooked = await user.PUT(
+    "/api/events/{event_id}/slots/{slot_id}/booking",
+    {
+      params: { path: { event_id: event.id, slot_id: remainingSlotId } },
+      body: {},
+    },
+  );
+  expect(rebooked.response.status).toBe(200);
 });
 
 test("booked slot cannot be released by another user", async ({

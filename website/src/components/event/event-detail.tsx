@@ -1,10 +1,13 @@
 import { AtcBookingWarning } from "./atc-booking-warning";
 import { DateTime } from "./datetime";
+import { MarkdownContent } from "@/components/doc/markdown-content";
+import { MarkdownDoc } from "@/components/doc/markdown-doc";
+import { compileMarkdownDoc } from "@/components/doc/markdown-doc-compile";
 import { components } from "@/lib/api";
 import { $api } from "@/lib/client";
 import { Trans } from "@lingui/react/macro";
 import { Alert } from "@mantine/core";
-import { FC } from "react";
+import { FC, useMemo } from "react";
 import { TbArrowRight } from "react-icons/tb";
 
 export const EventSummary: FC<
@@ -57,6 +60,10 @@ export const EventDetail: FC<{ eventId: string }> = ({ eventId }) => {
   const { data: event, error } = $api.useQuery("get", "/api/events/{id}", {
     params: { path: { id: eventId } },
   });
+  const descriptionDoc = useMemo(
+    () => (event?.description ? compileMarkdownDoc(event.description, { frontmatter: false }) : null),
+    [event?.description],
+  );
 
   return (
     <div className="flex flex-col gap-1">
@@ -89,7 +96,11 @@ export const EventDetail: FC<{ eventId: string }> = ({ eventId }) => {
           </a>
         )}
       </div>
-      <div>{event?.description}</div>
+      {descriptionDoc && (
+        <MarkdownDoc inline>
+          <MarkdownContent markdown={descriptionDoc.markdown} />
+        </MarkdownDoc>
+      )}
     </div>
   );
 };

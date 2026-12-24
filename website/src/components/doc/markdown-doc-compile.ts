@@ -153,12 +153,15 @@ const buildTableOfContents = (headings: NonNullable<MarkdownDocument["headings"]
   return root.children;
 };
 
-export const compileMarkdownDoc = (source: string, options?: { streaming?: boolean }): CompiledMarkdownDoc => {
+export const compileMarkdownDoc = (
+  source: string,
+  options?: { streaming?: boolean; frontmatter?: boolean },
+): CompiledMarkdownDoc => {
   const slugger = new GithubSlugger();
   const streaming = options?.streaming ?? false;
   const document = parseMarkdown(source, {
     allowHtml: !streaming,
-    frontmatter: !streaming,
+    frontmatter: options?.frontmatter ?? !streaming,
     headingIds: (text) => slugger.slug(text),
     extensions: [
       ...(streaming ? [streamingMarkdownExtension()] : []),

@@ -14,8 +14,17 @@ import type { FC } from "react";
 import { TbEdit } from "react-icons/tb";
 
 const NULL_ULID = "01J2N4V2BNSP3E5Q9MBA3AE8E3";
+
+const isValidHttpUrl = (value: string) => {
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+};
 export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [opened, { toggle, close }] = useDisclosure(false);
 
   const user = useUser();
@@ -28,9 +37,9 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
     "get",
     "/api/events/{id}",
     { params: { path: { id: eventId ?? NULL_ULID } } },
-    { enabled: !!eventId && opened },
+    { enabled: !!eventId },
   );
-  const title = event?.title;
+  const title = (i18n.locale === "en" ? (event?.title_en ?? event?.title) : event?.title) ?? "";
 
   const {
     mutate: uploadImage,
@@ -49,29 +58,50 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
     });
   };
 
-  const { mutateAsync: create, error: createError } = $api.useMutation("post", "/api/events", {
-    onSuccess: () => {
-      close();
-      promiseWithLog(() => queryClient.invalidateQueries($api.queryOptions("get", "/api/events")));
-    },
-  });
-  const { mutateAsync: update, error: updateError } = $api.useMutation("put", "/api/events/{id}", {
+  const invalidateEventLists = () =>
+    Promise.all([
+      queryClient.invalidateQueries($api.queryOptions("get", "/api/events")),
+      queryClient.invalidateQueries($api.queryOptions("get", "/api/events/past")),
+    ]);
+
+  const {
+    mutate: create,
+    isPending: isCreatePending,
+    error: createError,
+  } = $api.useMutation("post", "/api/events", {
     onSuccess: wrapPromiseWithLog(async () => {
       close();
-      if (eventId) {
-        await queryClient.invalidateQueries(
-          $api.queryOptions("get", "/api/events/{id}", { params: { path: { id: eventId } } }),
-        );
-      }
+      form.reset();
+      await invalidateEventLists();
     }),
   });
-  const now = formatISO(setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0));
+  const {
+    mutate: update,
+    isPending: isUpdatePending,
+    error: updateError,
+  } = $api.useMutation("put", "/api/events/{id}", {
+    onSuccess: wrapPromiseWithLog(async () => {
+      close();
+      await Promise.all([
+        invalidateEventLists(),
+        ...(eventId
+          ? [
+              queryClient.invalidateQueries(
+                $api.queryOptions("get", "/api/events/{id}", { params: { path: { id: eventId } } }),
+              ),
+            ]
+          : []),
+      ]);
+    }),
+  });
+  const isMutating = isCreatePending || isUpdatePending;
+  const defaultStartAt = setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0);
   const form = useForm({
     defaultValues: {
       title: event?.title ?? "",
       title_en: event?.title_en ?? null,
-      start_at: event?.start_at ?? now,
-      end_at: event?.end_at ?? now,
+      start_at: event?.start_at ?? formatISO(defaultStartAt),
+      end_at: event?.end_at ?? formatISO(addHours(defaultStartAt, 1)),
       start_booking_at: event?.start_booking_at,
       end_booking_at: event?.end_booking_at,
       start_atc_booking_at: event?.start_atc_booking_at,
@@ -81,11 +111,23 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
       description: event?.description ?? "",
     } satisfies components["schemas"]["EventSaveRequest"],
     onSubmit: ({ value }) => {
+      const body = {
+        ...value,
+        community_link: value.community_link?.trim() || null,
+        vatsim_link: value.vatsim_link?.trim() || null,
+      };
       if (eventId) {
-        return update({ params: { path: { id: eventId ?? NULL_ULID } }, body: value });
+        update({ params: { path: { id: eventId } }, body });
       } else {
-        return create({ body: value });
+        create({ body });
       }
+    },
+    listeners: {
+      onChange: ({ formApi }) => {
+        if (formApi.state.submissionAttempts > 0) {
+          void formApi.validate("submit");
+        }
+      },
     },
     validators: {
       onSubmit: ({ value }) => {
@@ -100,11 +142,17 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
           if (new Date(value.start_booking_at) >= new Date(value.end_booking_at)) {
             fields["end_booking_at"] = t`End booking time must be after start booking time`;
           }
-        } else if (!value.start_booking_at || !value.end_booking_at) {
+        } else if (!value.start_booking_at && !value.end_booking_at) {
           // ignore
         } else {
           fields["start_booking_at"] = t`Start and End booking time must be both set or unset`;
           fields["end_booking_at"] = t`Start and End booking time must be both set or unset`;
+        }
+        if (value.community_link?.trim() && !isValidHttpUrl(value.community_link.trim())) {
+          fields["community_link"] = t`Must be a valid HTTP or HTTPS URL`;
+        }
+        if (value.vatsim_link?.trim() && !isValidHttpUrl(value.vatsim_link.trim())) {
+          fields["vatsim_link"] = t`Must be a valid HTTP or HTTPS URL`;
         }
         return { fields };
       },
@@ -116,7 +164,7 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
   return (
     <>
       {eventId ? (
-        <ActionIcon variant="subtle" aria-label={t`Edit Event {title}`} onClick={toggle}>
+        <ActionIcon variant="subtle" aria-label={t`Edit Event ${title}`} onClick={toggle}>
           <TbEdit size={18} />
         </ActionIcon>
       ) : (
@@ -279,9 +327,9 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
               )}
             </form.Field>
             <div>
-              <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-                {([canSubmit, isSubmitting]) => (
-                  <Button variant="subtle" type="submit" loading={isSubmitting} disabled={!canSubmit}>
+              <form.Subscribe selector={(state) => state.canSubmit}>
+                {(canSubmit) => (
+                  <Button variant="subtle" type="submit" loading={isMutating} disabled={!canSubmit || isMutating}>
                     {eventId ? t`Save` : t`Create`}
                   </Button>
                 )}

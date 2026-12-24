@@ -169,8 +169,23 @@ impl EventService {
         event_id: Uuid,
         airspace: EventAirspaceSave,
     ) -> Result<EventAirspace, EventServiceError> {
-        self.ensure_event(event_id).await?;
-        Ok(self.db.create_event_airspace(event_id, airspace).await?)
+        let mut transaction = self.db.begin().await?;
+        (&mut *transaction)
+            .find_event_by_id_for_update(event_id)
+            .await?
+            .ok_or(EventServiceError::EventNotFound(event_id))?;
+        if let Some(existing) = (&mut *transaction)
+            .find_event_airspace_by_event_and_name(event_id, &airspace.name)
+            .await?
+        {
+            transaction.commit().await?;
+            return Ok(existing);
+        }
+        let created = (&mut *transaction)
+            .create_event_airspace(event_id, airspace)
+            .await?;
+        transaction.commit().await?;
+        Ok(created)
     }
 
     pub async fn list_slots(
@@ -253,6 +268,13 @@ impl EventService {
         if !state.is_in_booking_period && !is_admin_booking {
             return Err(EventServiceError::NotInBookingPeriod);
         }
+        if !is_admin_booking
+            && (&mut *transaction)
+                .has_event_slot_booking_for_user(event_id, user_id)
+                .await?
+        {
+            return Err(EventServiceError::SlotBookingLimitReached);
+        }
         (&mut *transaction)
             .create_event_slot_booking_booking(slot_id, user_id)
             .await?;
@@ -286,6 +308,9 @@ impl EventService {
         let state = (&mut *transaction)
             .load_event_slot_booking_state_for_update(event_id, slot_id)
             .await?;
+        if !state.event_exists {
+            return Err(EventServiceError::EventNotFound(event_id));
+        }
         if !state.slot_exists {
             return Err(EventServiceError::SlotNotFound(slot_id));
         }
@@ -322,6 +347,7 @@ impl EventService {
         &self,
         event_id: Uuid,
     ) -> Result<Vec<EventAtcPositionView>, EventServiceError> {
+        self.ensure_event(event_id).await?;
         let positions = self.db.list_event_atc_position_by_event(event_id).await?;
         try_join_all(
             positions
@@ -337,6 +363,7 @@ impl EventService {
         position: EventAtcPositionSave,
         operated_by: Uuid,
     ) -> Result<EventAtcPositionView, EventServiceError> {
+        self.ensure_event(event_id).await?;
         let position = self
             .db
             .create_event_atc_position(event_id, position)
@@ -420,11 +447,7 @@ impl EventService {
             return Err(EventServiceError::AtcPositionBooked);
         }
         let event = self.find(position.event_id).await?;
-        if event
-            .start_atc_booking_at
-            .is_some_and(|start_at| Utc::now() <= start_at)
-            && !is_admin_booking
-        {
+        if !is_admin_booking && !Self::is_in_atc_booking_period(&event, Utc::now()) {
             return Err(EventServiceError::NotInBookingPeriod);
         }
         if !self
@@ -481,6 +504,9 @@ impl EventService {
         let booking_user_id = booking.user_id;
         let user = self.optional_user(Some(booking_user_id)).await?;
         let event = self.find(position.event_id).await?;
+        if !is_admin && !Self::is_in_atc_booking_period(&event, Utc::now()) {
+            return Err(EventServiceError::NotInBookingPeriod);
+        }
         if booking_user_id != current_user_id && !is_admin {
             return Err(EventServiceError::AtcPositionBookedByAnotherUser);
         }
@@ -509,6 +535,13 @@ impl EventService {
         } else {
             Err(EventServiceError::EventNotFound(event_id))
         }
+    }
+
+    fn is_in_atc_booking_period(event: &Event, now: DateTime<Utc>) -> bool {
+        event
+            .start_atc_booking_at
+            .is_none_or(|start_at| now > start_at)
+            && now < event.start_at
     }
 
     async fn with_slot_user(&self, slot: EventSlot) -> Result<EventSlotView, EventServiceError> {
@@ -657,6 +690,8 @@ pub enum EventServiceError {
     SlotNotBooked,
     #[error("event slot is booked by another user")]
     SlotBookedByAnotherUser,
+    #[error("event slot booking limit reached")]
+    SlotBookingLimitReached,
     #[error("event ATC position is already booked")]
     AtcPositionBooked,
     #[error("event ATC position is not booked")]

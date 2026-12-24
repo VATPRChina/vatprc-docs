@@ -110,8 +110,11 @@ const columns = [
         params: { path: { event_id: row.original.event.id } },
       });
       const slot = data?.find((s) => s.id === row.original.id);
+      const now = Date.now();
       const isNotInBookingPeriod =
-        !!slot?.event.start_atc_booking_at && !isAfter(Date.now(), slot.event.start_atc_booking_at);
+        !slot ||
+        (!!slot.event.start_atc_booking_at && !isAfter(now, slot.event.start_atc_booking_at)) ||
+        !isAfter(slot.event.start_at, now);
       const onMutateSuccess = wrapPromiseWithLog(() =>
         queryClient.invalidateQueries(
           $api.queryOptions("get", "/api/events/{event_id}/controllers", {

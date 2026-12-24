@@ -140,3 +140,57 @@ test("GET /api/events/{event_id}/controllers lists controller positions", async 
     ]),
   );
 });
+
+test("controller position endpoints return 404 for nonexistent events and 400 for invalid input", async ({
+  coordinator,
+  user,
+  event,
+}) => {
+  const nonexistentEventId = "01J2N4V2BNSP3E5Q9MBA3A0000";
+
+  const listMissing = await user.GET("/api/events/{event_id}/controllers", {
+    params: { path: { event_id: nonexistentEventId } },
+  });
+  expect(listMissing.response.status).toBe(404);
+
+  const createMissing = await coordinator.POST(
+    "/api/events/{event_id}/controllers",
+    {
+      params: { path: { event_id: nonexistentEventId } },
+      body: {
+        callsign: "ZBAA_TWR",
+        start_at: "2031-10-20T10:30:00Z",
+        end_at: "2031-10-20T12:30:00Z",
+        remarks: "",
+        position_kind_id: "TWR",
+        minimum_controller_state: "student",
+      },
+    },
+  );
+  expect(createMissing.response.status).toBe(404);
+
+  for (const invalidBody of [
+    {
+      callsign: "  ",
+      start_at: "2031-10-20T10:30:00Z",
+      end_at: "2031-10-20T12:30:00Z",
+      remarks: "",
+      position_kind_id: "TWR",
+      minimum_controller_state: "student" as const,
+    },
+    {
+      callsign: "ZBAA_TWR",
+      start_at: "2031-10-20T12:30:00Z",
+      end_at: "2031-10-20T10:30:00Z",
+      remarks: "",
+      position_kind_id: "TWR",
+      minimum_controller_state: "student" as const,
+    },
+  ]) {
+    const res = await coordinator.POST("/api/events/{event_id}/controllers", {
+      params: { path: { event_id: event.id } },
+      body: invalidBody,
+    });
+    expect(res.response.status).toBe(400);
+  }
+});

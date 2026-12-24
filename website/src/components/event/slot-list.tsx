@@ -94,9 +94,10 @@ const columns = [
         isPending: isReleasePending,
       } = $api.useMutation("delete", "/api/events/{event_id}/slots/{slot_id}/booking", { onSuccess: onMutateSuccess });
 
-      const isLoggedIn = !!session?.user.id;
-      const isBookedByCurrentUser = isLoggedIn && slot.booking?.user_id === session.user.id;
-      const isBookedByOtherUser = slot.booking && slot.booking.user_id !== session?.user.id;
+      const userId = session?.user?.id;
+      const isLoggedIn = !!userId;
+      const isBookedByCurrentUser = isLoggedIn && slot.booking?.user_id === userId;
+      const isBookedByOtherUser = slot.booking && slot.booking.user_id !== userId;
       const isInBookingPeriod =
         event &&
         event.start_booking_at &&
@@ -104,7 +105,7 @@ const columns = [
         isPast(event.start_booking_at) &&
         isFuture(event.end_booking_at);
       const isOverBookingLimit =
-        (slots?.filter((slot) => slot.booking?.user_id === session?.user?.id).length ?? 0) >= EVENT_BOOKING_LIMIT;
+        isLoggedIn && (slots?.filter((slot) => slot.booking?.user_id === userId).length ?? 0) >= EVENT_BOOKING_LIMIT;
 
       const onBook = () => {
         book({ params: { path: { event_id: slot.event_id, slot_id: slot.id } }, body: {} });
@@ -172,10 +173,11 @@ export const SlotList: FC<{ eventId: string }> = ({ eventId }) => {
   } = $api.useQuery("get", "/api/events/{event_id}/slots", {
     params: { path: { event_id: eventId } },
   });
+  const hasPilotBooking = Boolean(event?.start_booking_at && event?.end_booking_at);
   const isInBookingPeriod =
-    event &&
-    event.start_booking_at &&
-    event.end_booking_at &&
+    hasPilotBooking &&
+    !!event?.start_booking_at &&
+    !!event?.end_booking_at &&
     isPast(event.start_booking_at) &&
     isFuture(event.end_booking_at);
 
@@ -191,8 +193,13 @@ export const SlotList: FC<{ eventId: string }> = ({ eventId }) => {
           {(eventError ?? slotsError)?.detail}
         </Alert>
       )}
-      {!session && <Alert icon={<TbLockAccess />} color="blue" title={<Trans>Please login to book a slot.</Trans>} />}
-      {!isInBookingPeriod && (
+      {event && !hasPilotBooking && (
+        <Alert icon={<TbLockAccess />} color="blue" title={<Trans>This event does not have pilot booking.</Trans>} />
+      )}
+      {event && hasPilotBooking && !session?.user && (
+        <Alert icon={<TbLockAccess />} color="blue" title={<Trans>Please login to book a slot.</Trans>} />
+      )}
+      {event && hasPilotBooking && !isInBookingPeriod && (
         <Alert
           icon={<TbLockAccess />}
           color="blue"

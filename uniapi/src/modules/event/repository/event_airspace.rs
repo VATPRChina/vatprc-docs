@@ -9,6 +9,12 @@ pub(crate) trait EventAirspaceRepository<'executor> {
         airspace_id: Uuid,
     ) -> Result<Option<EventAirspace>, sqlx::Error>;
 
+    async fn find_event_airspace_by_event_and_name(
+        self,
+        event_id: Uuid,
+        name: &str,
+    ) -> Result<Option<EventAirspace>, sqlx::Error>;
+
     async fn create_event_airspace(
         self,
         event_id: Uuid,
@@ -32,6 +38,26 @@ where
         "#,
         )
         .bind(airspace_id)
+        .fetch_optional(self)
+        .await
+    }
+
+    async fn find_event_airspace_by_event_and_name(
+        self,
+        event_id: Uuid,
+        name: &str,
+    ) -> Result<Option<EventAirspace>, sqlx::Error> {
+        sqlx::query_as::<_, EventAirspace>(
+            r#"
+        SELECT id, event_id, name, created_at, updated_at, icao_codes, description
+        FROM public.event_airspace
+        WHERE event_id = $1 AND name = $2
+        ORDER BY created_at
+        LIMIT 1
+        "#,
+        )
+        .bind(event_id)
+        .bind(name)
         .fetch_optional(self)
         .await
     }

@@ -23,29 +23,39 @@ export const AssignEventSlot: FC<{ eventId: string; slotId: string }> = ({ event
   const slot = slots?.find((s) => s.id === slotId);
   const callsign = slot?.callsign ?? "";
 
-  const onSuccess = wrapPromiseWithLog(async () => {
-    close();
-    await queryClient.invalidateQueries(
+  const invalidateSlots = () =>
+    queryClient.invalidateQueries(
       $api.queryOptions("get", "/api/events/{event_id}/slots", { params: { path: { event_id: eventId } } }),
     );
-  });
 
   const {
     mutate: assign,
     isPending: isAssignPending,
     error: assignError,
-  } = $api.useMutation("put", "/api/events/{event_id}/slots/{slot_id}/booking", { onSuccess });
+  } = $api.useMutation("put", "/api/events/{event_id}/slots/{slot_id}/booking", {
+    onSuccess: wrapPromiseWithLog(async () => {
+      close();
+      await invalidateSlots();
+    }),
+  });
   const {
     mutate: unassign,
     isPending: isUnassignPending,
     error: unassignError,
-  } = $api.useMutation("delete", "/api/events/{event_id}/slots/{slot_id}/booking", { onSuccess });
+  } = $api.useMutation("delete", "/api/events/{event_id}/slots/{slot_id}/booking", {
+    onSuccess: wrapPromiseWithLog(async () => {
+      close();
+      form.setFieldValue("user_id", "");
+      await invalidateSlots();
+    }),
+  });
 
   const form = useForm({
     defaultValues: {
-      user_id: slot?.booking?.user?.id ?? "",
+      user_id: slot?.booking?.user?.id ?? slot?.booking?.user_id ?? "",
     },
     onSubmit: ({ value }) => {
+      if (!value.user_id.trim()) return;
       assign({ params: { path: { event_id: eventId, slot_id: slotId } }, body: value });
     },
   });
@@ -75,17 +85,26 @@ export const AssignEventSlot: FC<{ eventId: string; slotId: string }> = ({ event
             {(field) => (
               <UserInput
                 label={<Trans>CID</Trans>}
-                onChange={(v) => v && field.handleChange(v)}
-                value={field.state.value}
+                onChange={(v) => field.handleChange(v ?? "")}
+                value={field.state.value || null}
                 onBlur={field.handleBlur}
                 disabled={isLoading}
               />
             )}
           </form.Field>
           <div className="flex flex-row gap-1">
-            <Button variant="subtle" type="submit" loading={isAssignPending}>
-              <Trans>Assign</Trans>
-            </Button>
+            <form.Subscribe selector={(state) => state.values.user_id}>
+              {(userId) => (
+                <Button
+                  variant="subtle"
+                  type="submit"
+                  loading={isAssignPending}
+                  disabled={slot?.booking != null || !userId.trim()}
+                >
+                  <Trans>Assign</Trans>
+                </Button>
+              )}
+            </form.Subscribe>
             <Button
               variant="subtle"
               type="button"
