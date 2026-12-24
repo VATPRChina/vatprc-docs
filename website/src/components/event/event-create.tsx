@@ -14,6 +14,15 @@ import type { FC } from "react";
 import { TbEdit } from "react-icons/tb";
 
 const NULL_ULID = "01J2N4V2BNSP3E5Q9MBA3AE8E3";
+
+const isValidHttpUrl = (value: string) => {
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+};
 export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
   const { t, i18n } = useLingui();
   const [opened, { toggle, close }] = useDisclosure(false);
@@ -81,10 +90,15 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
       description: event?.description ?? "",
     } satisfies components["schemas"]["EventSaveRequest"],
     onSubmit: ({ value }) => {
+      const body = {
+        ...value,
+        community_link: value.community_link?.trim() || null,
+        vatsim_link: value.vatsim_link?.trim() || null,
+      };
       if (eventId) {
-        return update({ params: { path: { id: eventId ?? NULL_ULID } }, body: value });
+        return update({ params: { path: { id: eventId ?? NULL_ULID } }, body });
       } else {
-        return create({ body: value });
+        return create({ body });
       }
     },
     listeners: {
@@ -112,6 +126,12 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
         } else {
           fields["start_booking_at"] = t`Start and End booking time must be both set or unset`;
           fields["end_booking_at"] = t`Start and End booking time must be both set or unset`;
+        }
+        if (value.community_link?.trim() && !isValidHttpUrl(value.community_link.trim())) {
+          fields["community_link"] = t`Must be a valid HTTP or HTTPS URL`;
+        }
+        if (value.vatsim_link?.trim() && !isValidHttpUrl(value.vatsim_link.trim())) {
+          fields["vatsim_link"] = t`Must be a valid HTTP or HTTPS URL`;
         }
         return { fields };
       },

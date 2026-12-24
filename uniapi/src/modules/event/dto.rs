@@ -52,9 +52,9 @@ impl TryFrom<EventSaveRequest> for EventSave {
             start_booking_at: request.start_booking_at,
             end_booking_at: request.end_booking_at,
             start_atc_booking_at: request.start_atc_booking_at,
-            image_url: request.image_url,
-            community_link: request.community_link,
-            vatsim_link: request.vatsim_link,
+            image_url: normalize_optional_http_url("image_url", request.image_url)?,
+            community_link: normalize_optional_http_url("community_link", request.community_link)?,
+            vatsim_link: normalize_optional_http_url("vatsim_link", request.vatsim_link)?,
             description: request.description,
         })
     }
@@ -332,4 +332,30 @@ impl EventAtcPositionBookingDto {
             booked_at: booking.booked_at,
         })
     }
+}
+
+fn normalize_optional_http_url(
+    field: &'static str,
+    value: Option<String>,
+) -> Result<Option<String>, ApiError> {
+    let Some(raw) = value else {
+        return Ok(None);
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let parsed = url::Url::parse(trimmed).map_err(|_| {
+        ApiError::bad_request(
+            field,
+            format!("{field} must be a valid HTTP or HTTPS URL"),
+        )
+    })?;
+    if !matches!(parsed.scheme(), "http" | "https") || !parsed.has_host() {
+        return Err(ApiError::bad_request(
+            field,
+            format!("{field} must be a valid HTTP or HTTPS URL"),
+        ));
+    }
+    Ok(Some(trimmed.to_string()))
 }

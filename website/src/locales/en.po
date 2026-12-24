@@ -1107,6 +1107,9 @@ msgstr "Moodle"
 msgid "Moodle account already exists"
 msgstr "Moodle account already exists"
 
+msgid "Must be a valid HTTP or HTTPS URL"
+msgstr "Must be a valid HTTP or HTTPS URL"
+
 msgid "My account belongs to VATPRC division."
 msgstr "My account belongs to VATPRC division."
 

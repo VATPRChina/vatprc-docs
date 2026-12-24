@@ -1107,6 +1107,9 @@ msgstr "Moodle"
 msgid "Moodle account already exists"
 msgstr "Moodle 账号已存在"
 
+msgid "Must be a valid HTTP or HTTPS URL"
+msgstr "必须为有效的 HTTP 或 HTTPS 链接"
+
 msgid "My account belongs to VATPRC division."
 msgstr "我的 VATSIM 账号属于 VATPRC 分部。"
 
