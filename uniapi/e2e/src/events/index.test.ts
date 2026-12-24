@@ -191,3 +191,61 @@ test("POST /api/events rejects users without event coordinator permission", asyn
     type: "urn:vatprc-uniapi-error:forbidden",
   });
 });
+
+test("ongoing events appear only in current events and not in past events", async ({
+  coordinator,
+}) => {
+  const suffix = Date.now().toString();
+  const createdOngoing = await coordinator.POST("/api/events", {
+    body: {
+      title: `E2E Ongoing Event ${suffix}`,
+      title_en: `E2E Ongoing Event EN ${suffix}`,
+      description: "",
+      start_at: "2020-02-20T10:00:00Z",
+      end_at: "2031-02-20T12:00:00Z",
+    },
+  });
+  expect(createdOngoing.response.status).toBe(200);
+
+  const current = await coordinator.GET("/api/events");
+  expect(current.response.status).toBe(200);
+  expect(current.data).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: createdOngoing.data!.id }),
+    ]),
+  );
+
+  const past = await coordinator.GET("/api/events/past");
+  expect(past.response.status).toBe(200);
+  expect(past.data).not.toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: createdOngoing.data!.id }),
+    ]),
+  );
+});
+
+test("POST /api/events rejects invalid external links and reversed time ranges", async ({
+  coordinator,
+}) => {
+  const baseEvent = {
+    title: "Validation Event",
+    description: "",
+    start_at: "2030-01-15T10:00:00Z",
+    end_at: "2030-01-15T12:00:00Z",
+  };
+
+  for (const invalidBody of [
+    { ...baseEvent, community_link: "javascript:alert(1)" },
+    { ...baseEvent, vatsim_link: "community.vatprc.net/t/123" },
+    { ...baseEvent, end_at: "2030-01-15T09:00:00Z" },
+    {
+      ...baseEvent,
+      start_booking_at: "2030-01-10T00:00:00Z",
+      end_booking_at: "2030-01-09T00:00:00Z",
+    },
+  ]) {
+    const res = await coordinator.POST("/api/events", { body: invalidBody });
+    expect(res.response.status).toBe(400);
+    expect(res.error?.type).toBe("urn:vatprc-uniapi-error:bad-request");
+  }
+});

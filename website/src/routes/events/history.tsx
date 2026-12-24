@@ -29,7 +29,7 @@ const RouteComponent: FC = () => {
   });
 
   const sortedEvents = events?.toSorted(
-    (a, b) => new Date(b.end_at).getTime() - new Date(a.end_at).getTime(),
+    (a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime(),
   ) satisfies components["schemas"]["EventDto"][] | undefined;
 
   return (

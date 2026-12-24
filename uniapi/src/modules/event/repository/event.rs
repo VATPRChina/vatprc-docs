@@ -57,7 +57,7 @@ where
                community_link, vatsim_link, description
         FROM public.event
         WHERE (is_approved = TRUE OR is_approved IS NULL)
-          AND start_at < now()
+          AND end_at <= now()
           AND ($1::timestamptz IS NULL OR start_at >= $1)
           AND ($2::timestamptz IS NULL OR start_at <= $2)
         ORDER BY start_at DESC
