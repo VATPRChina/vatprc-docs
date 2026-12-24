@@ -38,7 +38,7 @@ export const ImportSlot: FC<{ eventId: string }> = ({ eventId }) => {
       const data = (await file?.text()) ?? "";
       setSlots(
         data
-          .split("\n")
+          .split(/\r\n|\r|\n/)
           .map((line) => {
             const [dep, dep_time, arr, arr_time, callsign, aircraft_type_icao] = line.split(",");
             if (!dep || !dep_time || !arr) return;
