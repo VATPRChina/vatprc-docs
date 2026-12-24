@@ -57,4 +57,14 @@ test("POST /api/events/{event_id}/airspaces creates an airspace", async ({
       description: airspace.description,
     }),
   );
+
+  const duplicateAirspace = await coordinator.POST(
+    "/api/events/{event_id}/airspaces",
+    {
+      params: { path: { event_id: event.id } },
+      body: airspace,
+    },
+  );
+  expect(duplicateAirspace.response.status).toBe(200);
+  expect(duplicateAirspace.data?.id).toBe(createdAirspace.data?.id);
 });

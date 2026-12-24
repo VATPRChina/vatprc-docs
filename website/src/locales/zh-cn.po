@@ -529,6 +529,9 @@ msgstr "巡航高度层类型不匹配"
 msgid "crusing level of {allowed}"
 msgstr "{allowed} 中的巡航高度层"
 
+msgid "CSV columns: dep, dep_time, arr, arr_time, callsign, aircraft_type_icao (UTC time in yyyy-MM-dd HH:mm; arr_time, callsign, and aircraft_type_icao are optional; header row is optional)."
+msgstr "文件格式：CSV，列顺序为 起飞机场, 起飞时间, 到达机场, 到达时间, 呼号, 机型（时间均为 UTC，格式 yyyy-MM-dd HH:mm；到达时间、呼号、机型可留空；首行表头可选）。"
+
 msgid "CTOT"
 msgstr "CTOT"
 
@@ -715,6 +718,9 @@ msgstr "导出时刻表"
 msgid "Failed to delete ATC position"
 msgstr "删除管制席位失败"
 
+msgid "Failed to export slots."
+msgstr "导出时刻表失败。"
+
 msgid "Failed to fetch contents due to {detail}."
 msgstr "暂时无法获取页面内容，由于 {detail}。"
 
@@ -780,9 +786,6 @@ msgstr "字段类型"
 
 msgid "Fields"
 msgstr "字段列表"
-
-msgid "File format: CSV with dep, dep_time (yyyy-MM-dd HH:mm), arr, arr_time (yyyy-MM-dd HH:mm), callsign, aircraft_type_icao"
-msgstr "文件格式：CSV，内容为 起飞机场, 起飞时间 (yyyy-MM-dd HH:mm), 到达机场, 到达时间 (yyyy-MM-dd HH:mm), 呼号, 机型"
 
 msgid "Filter sectors by controller type"
 msgstr "按管制类型筛选扇区"
@@ -953,6 +956,18 @@ msgstr "无效的机型"
 
 msgid "Invalid airport"
 msgstr "无效机场"
+
+msgid "Invalid arr_time on line {lineNumber}: expected yyyy-MM-dd HH:mm in UTC."
+msgstr "第 {lineNumber} 行到达时间格式无效：请使用 UTC 时间（yyyy-MM-dd HH:mm）。"
+
+msgid "Invalid CSV format on line {lineNumber}: dep, dep_time, and arr are required."
+msgstr "第 {lineNumber} 行 CSV 格式无效：起飞机场、起飞时间与到达机场为必填项。"
+
+msgid "Invalid dep_time on line {lineNumber}: expected yyyy-MM-dd HH:mm in UTC."
+msgstr "第 {lineNumber} 行起飞时间格式无效：请使用 UTC 时间（yyyy-MM-dd HH:mm）。"
+
+msgid "Invalid time range on line {lineNumber}: arr_time must be after dep_time."
+msgstr "第 {lineNumber} 行时间范围无效：到达时间必须晚于起飞时间。"
 
 msgid "Join the controller team"
 msgstr "加入管制员队伍"

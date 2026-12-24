@@ -169,8 +169,23 @@ impl EventService {
         event_id: Uuid,
         airspace: EventAirspaceSave,
     ) -> Result<EventAirspace, EventServiceError> {
-        self.ensure_event(event_id).await?;
-        Ok(self.db.create_event_airspace(event_id, airspace).await?)
+        let mut transaction = self.db.begin().await?;
+        (&mut *transaction)
+            .find_event_by_id_for_update(event_id)
+            .await?
+            .ok_or(EventServiceError::EventNotFound(event_id))?;
+        if let Some(existing) = (&mut *transaction)
+            .find_event_airspace_by_event_and_name(event_id, &airspace.name)
+            .await?
+        {
+            transaction.commit().await?;
+            return Ok(existing);
+        }
+        let created = (&mut *transaction)
+            .create_event_airspace(event_id, airspace)
+            .await?;
+        transaction.commit().await?;
+        Ok(created)
     }
 
     pub async fn list_slots(
