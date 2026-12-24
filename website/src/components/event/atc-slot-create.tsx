@@ -102,7 +102,7 @@ export const CreateAtcSlot: FC<{ eventId: string; positionId?: string }> = ({ ev
             {(field) => (
               <TextInput
                 label={t`Callsign`}
-                onChange={(e) => field.handleChange(e.target.value.toUpperCase().replace(" ", "_"))}
+                onChange={(e) => field.handleChange(e.target.value.toUpperCase().replaceAll(" ", "_"))}
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 disabled={isLoading}
@@ -174,7 +174,7 @@ export const CreateAtcSlot: FC<{ eventId: string; positionId?: string }> = ({ ev
           </form.Field>
           <div className="flex flex-wrap items-center gap-1">
             <Button variant="subtle" type="submit" loading={isCreatePending || isUpdatePending}>
-              {eventId ? t`Save` : t`Create`}
+              {positionId ? t`Save` : t`Create`}
             </Button>
           </div>
         </form>
