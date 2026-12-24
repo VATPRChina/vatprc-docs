@@ -74,13 +74,13 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
       }
     }),
   });
-  const now = formatISO(setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0));
+  const defaultStartAt = setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0);
   const form = useForm({
     defaultValues: {
       title: event?.title ?? "",
       title_en: event?.title_en ?? null,
-      start_at: event?.start_at ?? now,
-      end_at: event?.end_at ?? now,
+      start_at: event?.start_at ?? formatISO(defaultStartAt),
+      end_at: event?.end_at ?? formatISO(addHours(defaultStartAt, 1)),
       start_booking_at: event?.start_booking_at,
       end_booking_at: event?.end_booking_at,
       start_atc_booking_at: event?.start_atc_booking_at,
