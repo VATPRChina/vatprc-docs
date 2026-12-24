@@ -598,3 +598,214 @@ test("handles CSV headers, validation errors, modal reset, batch airspace reuse,
   await page.getByRole("button", { name: "Export slots" }).click();
   await expect(page.getByText("Export Denied")).toBeVisible();
 });
+
+test("allows retrying failed event edits without unlocking fields, invalidates list caches, and restricts ATC assignment to controllers", async ({
+  page,
+  baseURL,
+}) => {
+  let currentEvent = { ...SAMPLE_EVENT };
+  let updateAttempts = 0;
+  let upcomingFetches = 0;
+  let pastFetches = 0;
+
+  let slotBooking: Record<string, unknown> | null = null;
+  let positionBooking: Record<string, unknown> | null = null;
+
+  const controllerOnlyUser = {
+    id: "01J2N4V2BNSP3E5Q9MBA3ACTR1",
+    cid: "1000003",
+    full_name: "Certified Controller",
+    roles: ["user", "controller"],
+  };
+
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== baseURL) return route.abort();
+    if (url.pathname === "/uniapi/api/session") {
+      return route.fulfill({ json: { user: COORDINATOR_USER } });
+    }
+    if (url.pathname === "/uniapi/api/users") {
+      return route.fulfill({ json: [COORDINATOR_USER, PILOT_USER, controllerOnlyUser] });
+    }
+    if (url.pathname === "/uniapi/api/atc/controllers") {
+      return route.fulfill({
+        json: [
+          {
+            user_id: controllerOnlyUser.id,
+            user: controllerOnlyUser,
+            is_visiting: false,
+            is_absent: false,
+            rating: "C1",
+            permissions: [{ position_kind_id: "DEL", state: "certified", solo_expires_at: null }],
+          },
+        ],
+      });
+    }
+    if (url.pathname === "/uniapi/api/events" && route.request().method() === "GET") {
+      upcomingFetches += 1;
+      return route.fulfill({ json: [currentEvent] });
+    }
+    if (url.pathname === "/uniapi/api/events/past" && route.request().method() === "GET") {
+      pastFetches += 1;
+      return route.fulfill({ json: [currentEvent] });
+    }
+    if (url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}` && route.request().method() === "GET") {
+      return route.fulfill({ json: currentEvent });
+    }
+    if (url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}` && route.request().method() === "PUT") {
+      updateAttempts += 1;
+      if (updateAttempts === 1) {
+        return route.fulfill({
+          status: 400,
+          contentType: "application/problem+json",
+          json: { title: "Temporary Save Error", detail: "Please retry saving", status: 400 },
+        });
+      }
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      currentEvent = { ...currentEvent, ...body };
+      return route.fulfill({ json: currentEvent });
+    }
+    if (url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}/slots` && route.request().method() === "GET") {
+      return route.fulfill({
+        json: [
+          {
+            id: "01J2N4V2BNSP3E5Q9MBA3ASLT9",
+            event_id: SAMPLE_EVENT.id,
+            airspace_id: "01J2N4V2BNSP3E5Q9MBA3AAIR9",
+            airspace: {
+              id: "01J2N4V2BNSP3E5Q9MBA3AAIR9",
+              event_id: SAMPLE_EVENT.id,
+              name: "ZBAA - ZSPD",
+              icao_codes: ["ZBAA", "ZSPD"],
+              description: "",
+              created_at: "2026-12-01T00:00:00Z",
+              updated_at: "2026-12-01T00:00:00Z",
+            },
+            enter_at: "2031-06-01T12:15:00Z",
+            leave_at: "2031-06-01T14:15:00Z",
+            callsign: "CCA901",
+            aircraft_type_icao: "B738",
+            booking: slotBooking,
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-01T00:00:00Z",
+          },
+        ],
+      });
+    }
+    if (
+      url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}/slots/01J2N4V2BNSP3E5Q9MBA3ASLT9/booking` &&
+      route.request().method() === "PUT"
+    ) {
+      const body = route.request().postDataJSON() as { user_id: string };
+      slotBooking = {
+        id: "01J2N4V2BNSP3E5Q9MBA3ABKG9",
+        user_id: body.user_id,
+        user: PILOT_USER,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      };
+      return route.fulfill({ json: slotBooking });
+    }
+    if (
+      url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}/slots/01J2N4V2BNSP3E5Q9MBA3ASLT9/booking` &&
+      route.request().method() === "DELETE"
+    ) {
+      const prev = slotBooking;
+      slotBooking = null;
+      return route.fulfill({ json: prev });
+    }
+    if (url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}/controllers` && route.request().method() === "GET") {
+      return route.fulfill({
+        json: [
+          {
+            id: "01J2N4V2BNSP3E5Q9MBA3APOS9",
+            event: currentEvent,
+            callsign: "ZBAA_DEL",
+            start_at: currentEvent.start_at,
+            end_at: currentEvent.end_at,
+            remarks: "",
+            position_kind_id: "DEL",
+            minimum_controller_state: "student",
+            booking: positionBooking,
+          },
+        ],
+      });
+    }
+    if (
+      url.pathname === `/uniapi/api/events/${SAMPLE_EVENT.id}/controllers/01J2N4V2BNSP3E5Q9MBA3APOS9/booking` &&
+      route.request().method() === "PUT"
+    ) {
+      const body = route.request().postDataJSON() as { user_id: string };
+      positionBooking = {
+        user_id: body.user_id,
+        user: controllerOnlyUser,
+        booked_at: "2026-12-01T00:00:00Z",
+      };
+      return route.fulfill({ json: positionBooking });
+    }
+    if (url.pathname.startsWith("/uniapi/")) return route.fulfill({ status: 404 });
+    return route.continue();
+  });
+
+  // Warm both upcoming and history list caches via client-side navigation
+  await page.goto("/en/events");
+  await expect(page.getByRole("heading", { name: "Beijing-Shanghai Express Night" })).toBeVisible();
+  await page.getByRole("link", { name: "View past events" }).click();
+  await expect(page.getByRole("heading", { name: "Beijing-Shanghai Express Night" })).toBeVisible();
+  const upcomingBeforeEdit = upcomingFetches;
+  const pastBeforeEdit = pastFetches;
+
+  await page.getByRole("heading", { name: "Beijing-Shanghai Express Night" }).click();
+  await page.getByRole("button", { name: "Edit Event Beijing-Shanghai Express Night" }).click();
+  const editDialog = page.getByRole("dialog", { name: "Edit Event Beijing-Shanghai Express Night" });
+  await editDialog.getByLabel("Title (English)").fill("Updated Express Night");
+
+  // Item 2: Failed PUT keeps Save button enabled for direct retry without touching inputs
+  const saveButton = editDialog.getByRole("button", { name: "Save" });
+  await saveButton.click();
+  await expect(editDialog.getByText("Please retry saving")).toBeVisible();
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+  await expect(editDialog).toBeHidden();
+  expect(updateAttempts).toBe(2);
+
+  // Item 4 (Slot): Unbooked slot disables Assign when CID is empty, enables after selection, and clears after Unassign
+  const slotsPanel = page.getByRole("tabpanel", { name: "Slots" });
+  await slotsPanel.getByRole("button", { name: "Assign", exact: true }).click();
+  const slotAssignDialog = page.getByRole("dialog", { name: "Assign Slot CCA901" });
+  await expect(slotAssignDialog.getByRole("button", { name: "Assign", exact: true })).toBeDisabled();
+  await slotAssignDialog.getByLabel("CID").click();
+  await page.getByRole("option", { name: "Test Pilot (1000002)" }).click();
+  await expect(slotAssignDialog.getByRole("button", { name: "Assign", exact: true })).toBeEnabled();
+  await slotAssignDialog.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(slotAssignDialog).toBeHidden();
+
+  await slotsPanel.getByRole("button", { name: "Assign", exact: true }).click();
+  await slotAssignDialog.getByRole("button", { name: "Unassign", exact: true }).click();
+  await expect(slotAssignDialog).toBeHidden();
+  await slotsPanel.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(slotAssignDialog.getByLabel("CID")).toHaveValue("");
+  await expect(slotAssignDialog.getByRole("button", { name: "Assign", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  // Item 4 (ATC Position): Uses ControllerInput (/api/atc/controllers) — lists Certified Controller, excludes Test Pilot
+  await page.getByRole("tab", { name: "Controllers" }).click();
+  const controllersPanel = page.getByRole("tabpanel", { name: "Controllers" });
+  await controllersPanel.getByRole("button", { name: "Assign", exact: true }).click();
+  const atcAssignDialog = page.getByRole("dialog", { name: "Assign ATC Position ZBAA_DEL" });
+  await expect(atcAssignDialog.getByRole("button", { name: "Assign", exact: true })).toBeDisabled();
+  await atcAssignDialog.getByLabel("CID").click();
+  await expect(page.getByRole("option", { name: "Test Pilot (1000002)" })).toHaveCount(0);
+  await page.getByRole("option", { name: "Certified Controller (1000003)" }).click();
+  await expect(atcAssignDialog.getByRole("button", { name: "Assign", exact: true })).toBeEnabled();
+  await atcAssignDialog.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(atcAssignDialog).toBeHidden();
+
+  // Item 1: Navigating back to upcoming and history lists refetches invalidated caches and shows updated title
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Updated Express Night" })).toBeVisible();
+  expect(upcomingFetches).toBeGreaterThan(upcomingBeforeEdit);
+  await page.getByRole("link", { name: "View past events" }).click();
+  await expect(page.getByRole("heading", { name: "Updated Express Night" })).toBeVisible();
+  expect(pastFetches).toBeGreaterThan(pastBeforeEdit);
+});
