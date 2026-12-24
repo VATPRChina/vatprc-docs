@@ -87,6 +87,13 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
         return create({ body: value });
       }
     },
+    listeners: {
+      onChange: ({ formApi }) => {
+        if (formApi.state.submissionAttempts > 0) {
+          void formApi.validate("submit");
+        }
+      },
+    },
     validators: {
       onSubmit: ({ value }) => {
         const fields: Record<string, string> = {};
@@ -100,7 +107,7 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
           if (new Date(value.start_booking_at) >= new Date(value.end_booking_at)) {
             fields["end_booking_at"] = t`End booking time must be after start booking time`;
           }
-        } else if (!value.start_booking_at || !value.end_booking_at) {
+        } else if (!value.start_booking_at && !value.end_booking_at) {
           // ignore
         } else {
           fields["start_booking_at"] = t`Start and End booking time must be both set or unset`;
