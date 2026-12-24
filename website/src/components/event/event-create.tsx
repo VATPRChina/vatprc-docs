@@ -15,7 +15,7 @@ import { TbEdit } from "react-icons/tb";
 
 const NULL_ULID = "01J2N4V2BNSP3E5Q9MBA3AE8E3";
 export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [opened, { toggle, close }] = useDisclosure(false);
 
   const user = useUser();
@@ -28,9 +28,9 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
     "get",
     "/api/events/{id}",
     { params: { path: { id: eventId ?? NULL_ULID } } },
-    { enabled: !!eventId && opened },
+    { enabled: !!eventId },
   );
-  const title = event?.title;
+  const title = (i18n.locale === "en" ? (event?.title_en ?? event?.title) : event?.title) ?? "";
 
   const {
     mutate: uploadImage,
@@ -123,7 +123,7 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
   return (
     <>
       {eventId ? (
-        <ActionIcon variant="subtle" aria-label={t`Edit Event {title}`} onClick={toggle}>
+        <ActionIcon variant="subtle" aria-label={t`Edit Event ${title}`} onClick={toggle}>
           <TbEdit size={18} />
         </ActionIcon>
       ) : (
