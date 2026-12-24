@@ -117,6 +117,8 @@ api_errors!(
         => "event slot already booked",
     SlotBookedByAnotherUser => StatusCode::CONFLICT
         => "event slot booked by another user",
+    SlotBookingLimitReached => StatusCode::CONFLICT
+        => "event slot booking limit reached",
     SlotNotBooked => StatusCode::CONFLICT
         => "event slot not booked",
     SoloExpirationNotProvided => StatusCode::BAD_REQUEST
@@ -310,6 +312,7 @@ impl From<EventServiceError> for ApiError {
             EventServiceError::SlotBooked => ApiError::SlotBooked,
             EventServiceError::SlotNotBooked => ApiError::SlotNotBooked,
             EventServiceError::SlotBookedByAnotherUser => ApiError::SlotBookedByAnotherUser,
+            EventServiceError::SlotBookingLimitReached => ApiError::SlotBookingLimitReached,
             EventServiceError::AtcPositionBooked => ApiError::PositionBooked,
             EventServiceError::AtcPositionNotBooked => ApiError::PositionNotBooked,
             EventServiceError::AtcPositionBookedByAnotherUser => {

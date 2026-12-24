@@ -94,9 +94,10 @@ const columns = [
         isPending: isReleasePending,
       } = $api.useMutation("delete", "/api/events/{event_id}/slots/{slot_id}/booking", { onSuccess: onMutateSuccess });
 
-      const isLoggedIn = !!session?.user.id;
-      const isBookedByCurrentUser = isLoggedIn && slot.booking?.user_id === session.user.id;
-      const isBookedByOtherUser = slot.booking && slot.booking.user_id !== session?.user.id;
+      const userId = session?.user?.id;
+      const isLoggedIn = !!userId;
+      const isBookedByCurrentUser = isLoggedIn && slot.booking?.user_id === userId;
+      const isBookedByOtherUser = slot.booking && slot.booking.user_id !== userId;
       const isInBookingPeriod =
         event &&
         event.start_booking_at &&
@@ -104,7 +105,7 @@ const columns = [
         isPast(event.start_booking_at) &&
         isFuture(event.end_booking_at);
       const isOverBookingLimit =
-        (slots?.filter((slot) => slot.booking?.user_id === session?.user?.id).length ?? 0) >= EVENT_BOOKING_LIMIT;
+        isLoggedIn && (slots?.filter((slot) => slot.booking?.user_id === userId).length ?? 0) >= EVENT_BOOKING_LIMIT;
 
       const onBook = () => {
         book({ params: { path: { event_id: slot.event_id, slot_id: slot.id } }, body: {} });

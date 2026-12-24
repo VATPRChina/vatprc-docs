@@ -253,6 +253,13 @@ impl EventService {
         if !state.is_in_booking_period && !is_admin_booking {
             return Err(EventServiceError::NotInBookingPeriod);
         }
+        if !is_admin_booking
+            && (&mut *transaction)
+                .has_event_slot_booking_for_user(event_id, user_id)
+                .await?
+        {
+            return Err(EventServiceError::SlotBookingLimitReached);
+        }
         (&mut *transaction)
             .create_event_slot_booking_booking(slot_id, user_id)
             .await?;
@@ -657,6 +664,8 @@ pub enum EventServiceError {
     SlotNotBooked,
     #[error("event slot is booked by another user")]
     SlotBookedByAnotherUser,
+    #[error("event slot booking limit reached")]
+    SlotBookingLimitReached,
     #[error("event ATC position is already booked")]
     AtcPositionBooked,
     #[error("event ATC position is not booked")]

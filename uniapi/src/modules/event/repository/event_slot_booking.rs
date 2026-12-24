@@ -31,6 +31,12 @@ pub(crate) trait EventSlotBookingRepository<'executor> {
         slot_id: Uuid,
     ) -> Result<SlotBookingState, sqlx::Error>;
 
+    async fn has_event_slot_booking_for_user(
+        self,
+        event_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<bool, sqlx::Error>;
+
     async fn create_event_slot_booking_booking(
         self,
         slot_id: Uuid,
@@ -89,31 +95,60 @@ where
     ) -> Result<SlotBookingState, sqlx::Error> {
         sqlx::query_as::<_, SlotBookingState>(
             r#"
-        WITH locked_slot AS (
+        WITH locked_event AS (
+            SELECT id, start_booking_at, end_booking_at
+            FROM public.event
+            WHERE id = $1
+            FOR NO KEY UPDATE
+        ),
+        locked_slot AS (
             SELECT event_slot.id
             FROM public.event_slot
             JOIN public.event_airspace ON event_airspace.id = event_slot.event_airspace_id
             WHERE event_airspace.event_id = $1 AND event_slot.id = $2
             FOR UPDATE OF event_slot
         )
-        SELECT event.id IS NOT NULL AS event_exists,
+        SELECT locked_event.id IS NOT NULL AS event_exists,
                locked_slot.id IS NOT NULL AS slot_exists,
                event_booking.id AS booking_id,
                event_booking.user_id AS booking_user_id,
                (
-                   event.start_booking_at IS NOT NULL
-                   AND event.end_booking_at IS NOT NULL
-                   AND now() > event.start_booking_at
-                   AND now() < event.end_booking_at
+                   locked_event.start_booking_at IS NOT NULL
+                   AND locked_event.end_booking_at IS NOT NULL
+                   AND now() > locked_event.start_booking_at
+                   AND now() < locked_event.end_booking_at
                ) AS is_in_booking_period
-        FROM (SELECT $1::uuid AS event_id) input
-        LEFT JOIN public.event ON event.id = input.event_id
+        FROM (SELECT 1) input
+        LEFT JOIN locked_event ON TRUE
         LEFT JOIN locked_slot ON TRUE
         LEFT JOIN public.event_booking ON event_booking.event_slot_id = locked_slot.id
         "#,
         )
         .bind(event_id)
         .bind(slot_id)
+        .fetch_one(self)
+        .await
+    }
+
+    async fn has_event_slot_booking_for_user(
+        self,
+        event_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<bool, sqlx::Error> {
+        sqlx::query_scalar::<_, bool>(
+            r#"
+        SELECT EXISTS (
+            SELECT 1
+            FROM public.event_booking
+            JOIN public.event_slot ON event_slot.id = event_booking.event_slot_id
+            JOIN public.event_airspace ON event_airspace.id = event_slot.event_airspace_id
+            WHERE event_airspace.event_id = $1
+              AND event_booking.user_id = $2
+        )
+        "#,
+        )
+        .bind(event_id)
+        .bind(user_id)
         .fetch_one(self)
         .await
     }
