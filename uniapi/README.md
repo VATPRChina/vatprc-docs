@@ -36,7 +36,7 @@ The database must not already contain route tables. Generated databases stay
 under the ignored `data/` directory; no binary fixture is required.
 
 Run `cargo test --locked` for Rust tests. The navigation tests also use the sample
-`data/navdata.db` prepared by [the UniAPI CI workflow](../.github/workflows/ci-uniapi.yml).
+`data/navdata.db` prepared by [the CI workflow](../.github/workflows/ci.yml).
 The HTTP tests run with `pnpm test` in `e2e/` against a migrated test PostgreSQL database
 and a local VATSIM feed.
 
