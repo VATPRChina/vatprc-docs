@@ -6,7 +6,7 @@ import { CreateEvent } from "@/components/event/event-create";
 import { EventDetail } from "@/components/event/event-detail";
 import { SlotList } from "@/components/event/slot-list";
 import { RequireRole } from "@/components/require-role";
-import { $api } from "@/lib/client";
+import { $api, usePermission } from "@/lib/client";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Alert, Skeleton, Tabs } from "@mantine/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -16,6 +16,7 @@ import { TbAirTrafficControl, TbCalendar, TbHistory } from "react-icons/tb";
 const RouteComponent: FC = () => {
   const { id } = Route.useParams();
   const { i18n } = useLingui();
+  const isEventCoordinator = usePermission("event-coordinator");
   const {
     data: event,
     error,
@@ -23,6 +24,8 @@ const RouteComponent: FC = () => {
   } = $api.useQuery("get", "/api/events/{id}", {
     params: { path: { id: id } },
   });
+  const hasPilotBooking = Boolean(event?.start_booking_at && event?.end_booking_at);
+  const showSlotTab = hasPilotBooking || isEventCoordinator;
 
   return (
     <div className="flex flex-col gap-4">
@@ -53,11 +56,13 @@ const RouteComponent: FC = () => {
               <EventDetail eventId={event.id} />
             </div>
           </div>
-          <Tabs defaultValue={event.start_booking_at && event.end_booking_at ? "slot" : "controller"}>
+          <Tabs key={String(hasPilotBooking)} defaultValue={hasPilotBooking ? "slot" : "controller"}>
             <Tabs.List className="mb-2">
-              <Tabs.Tab value="slot" leftSection={<TbCalendar />}>
-                <Trans>Slots</Trans>
-              </Tabs.Tab>
+              {showSlotTab && (
+                <Tabs.Tab value="slot" leftSection={<TbCalendar />}>
+                  <Trans>Slots</Trans>
+                </Tabs.Tab>
+              )}
               <Tabs.Tab value="controller" leftSection={<TbAirTrafficControl />}>
                 <Trans>Controllers</Trans>
               </Tabs.Tab>
@@ -68,9 +73,11 @@ const RouteComponent: FC = () => {
               </RequireRole>
             </Tabs.List>
 
-            <Tabs.Panel value="slot" className="flex flex-col gap-1">
-              <SlotList eventId={event.id} />
-            </Tabs.Panel>
+            {showSlotTab && (
+              <Tabs.Panel value="slot" className="flex flex-col gap-1">
+                <SlotList eventId={event.id} />
+              </Tabs.Panel>
+            )}
 
             <Tabs.Panel value="controller" className="flex flex-col gap-1">
               <AtcSlotList eventId={event.id} />

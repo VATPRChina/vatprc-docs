@@ -173,10 +173,11 @@ export const SlotList: FC<{ eventId: string }> = ({ eventId }) => {
   } = $api.useQuery("get", "/api/events/{event_id}/slots", {
     params: { path: { event_id: eventId } },
   });
+  const hasPilotBooking = Boolean(event?.start_booking_at && event?.end_booking_at);
   const isInBookingPeriod =
-    event &&
-    event.start_booking_at &&
-    event.end_booking_at &&
+    hasPilotBooking &&
+    !!event?.start_booking_at &&
+    !!event?.end_booking_at &&
     isPast(event.start_booking_at) &&
     isFuture(event.end_booking_at);
 
@@ -192,8 +193,13 @@ export const SlotList: FC<{ eventId: string }> = ({ eventId }) => {
           {(eventError ?? slotsError)?.detail}
         </Alert>
       )}
-      {!session && <Alert icon={<TbLockAccess />} color="blue" title={<Trans>Please login to book a slot.</Trans>} />}
-      {!isInBookingPeriod && (
+      {event && !hasPilotBooking && (
+        <Alert icon={<TbLockAccess />} color="blue" title={<Trans>This event does not have pilot booking.</Trans>} />
+      )}
+      {event && hasPilotBooking && !session?.user && (
+        <Alert icon={<TbLockAccess />} color="blue" title={<Trans>Please login to book a slot.</Trans>} />
+      )}
+      {event && hasPilotBooking && !isInBookingPeriod && (
         <Alert
           icon={<TbLockAccess />}
           color="blue"
