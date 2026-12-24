@@ -87,7 +87,7 @@ export const AssignAtcSlot: FC<{ eventId: string; positionId: string }> = ({ eve
             )}
           </form.Field>
           <div className="flex flex-row gap-1">
-            <Button variant="subtle" type="submit" loading={isAssignPending}>
+            <Button variant="subtle" type="submit" loading={isAssignPending} disabled={slot?.booking != null}>
               <Trans>Assign</Trans>
             </Button>
             <Button
