@@ -30,7 +30,7 @@ async fn list_slots(
     Path(eid): Path<String>,
 ) -> Result<Json<Vec<EventSlotDto>>, ApiError> {
     let event_id = eid.parse::<Ulid>()?.into();
-    let show_user = current_user.is_some_and(|user| user.has_role(UserRole::Controller));
+    let show_user = current_user.is_some_and(|user| include_booking_user(&user));
     Ok(Json(
         services
             .event()

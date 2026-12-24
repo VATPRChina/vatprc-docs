@@ -139,6 +139,7 @@ const test = baseTest
   });
 
 test("PUT /api/events/{event_id}/slots/{slot_id}/booking books a slot", async ({
+  coordinator,
   user,
   event,
   slot,
@@ -172,12 +173,12 @@ test("PUT /api/events/{event_id}/slots/{slot_id}/booking books a slot", async ({
 
   const controller = await getClient(["controller"]);
   const params = { path: { event_id: event.id } };
-  for (const client of [await getClient(), user, controller]) {
+  for (const client of [await getClient(), user, controller, coordinator]) {
     const slots = await client.GET("/api/events/{event_id}/slots", { params });
     expect(slots.response.status).toBe(200);
     const listed = slots.data?.find((item) => item.id === slot.id);
     expect(listed?.booking?.user).toEqual(
-      client === controller
+      client === controller || client === coordinator
         ? expect.objectContaining({ id: booking.data!.user_id })
         : null,
     );

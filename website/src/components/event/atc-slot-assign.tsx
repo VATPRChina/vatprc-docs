@@ -44,7 +44,7 @@ export const AssignAtcSlot: FC<{ eventId: string; positionId: string }> = ({ eve
 
   const form = useForm({
     defaultValues: {
-      user_id: slot?.booking?.user?.id ?? "",
+      user_id: slot?.booking?.user?.id ?? slot?.booking?.user_id ?? "",
     },
     onSubmit: ({ value }) => {
       assign({

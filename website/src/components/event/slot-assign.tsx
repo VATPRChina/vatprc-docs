@@ -43,7 +43,7 @@ export const AssignEventSlot: FC<{ eventId: string; slotId: string }> = ({ event
 
   const form = useForm({
     defaultValues: {
-      user_id: slot?.booking?.user?.id ?? "",
+      user_id: slot?.booking?.user?.id ?? slot?.booking?.user_id ?? "",
     },
     onSubmit: ({ value }) => {
       assign({ params: { path: { event_id: eventId, slot_id: slotId } }, body: value });
