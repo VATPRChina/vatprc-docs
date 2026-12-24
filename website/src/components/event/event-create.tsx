@@ -58,21 +58,32 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
     });
   };
 
+  const invalidateEventLists = () =>
+    Promise.all([
+      queryClient.invalidateQueries($api.queryOptions("get", "/api/events")),
+      queryClient.invalidateQueries($api.queryOptions("get", "/api/events/past")),
+    ]);
+
   const { mutateAsync: create, error: createError } = $api.useMutation("post", "/api/events", {
-    onSuccess: () => {
+    onSuccess: wrapPromiseWithLog(async () => {
       close();
       form.reset();
-      promiseWithLog(() => queryClient.invalidateQueries($api.queryOptions("get", "/api/events")));
-    },
+      await invalidateEventLists();
+    }),
   });
   const { mutateAsync: update, error: updateError } = $api.useMutation("put", "/api/events/{id}", {
     onSuccess: wrapPromiseWithLog(async () => {
       close();
-      if (eventId) {
-        await queryClient.invalidateQueries(
-          $api.queryOptions("get", "/api/events/{id}", { params: { path: { id: eventId } } }),
-        );
-      }
+      await Promise.all([
+        invalidateEventLists(),
+        ...(eventId
+          ? [
+              queryClient.invalidateQueries(
+                $api.queryOptions("get", "/api/events/{id}", { params: { path: { id: eventId } } }),
+              ),
+            ]
+          : []),
+      ]);
     }),
   });
   const defaultStartAt = setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0);
