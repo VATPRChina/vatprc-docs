@@ -308,6 +308,9 @@ impl EventService {
         let state = (&mut *transaction)
             .load_event_slot_booking_state_for_update(event_id, slot_id)
             .await?;
+        if !state.event_exists {
+            return Err(EventServiceError::EventNotFound(event_id));
+        }
         if !state.slot_exists {
             return Err(EventServiceError::SlotNotFound(slot_id));
         }
@@ -344,6 +347,7 @@ impl EventService {
         &self,
         event_id: Uuid,
     ) -> Result<Vec<EventAtcPositionView>, EventServiceError> {
+        self.ensure_event(event_id).await?;
         let positions = self.db.list_event_atc_position_by_event(event_id).await?;
         try_join_all(
             positions
@@ -359,6 +363,7 @@ impl EventService {
         position: EventAtcPositionSave,
         operated_by: Uuid,
     ) -> Result<EventAtcPositionView, EventServiceError> {
+        self.ensure_event(event_id).await?;
         let position = self
             .db
             .create_event_atc_position(event_id, position)
