@@ -504,3 +504,68 @@ test("controller position can be assigned and unassigned regardless of booking t
     }),
   );
 });
+
+test("regular controller cannot book or cancel ATC position once event has started", async ({
+  bookingAdmin,
+  controller,
+}) => {
+  const suffix = Date.now().toString();
+  const pastEvent = await bookingAdmin.client.POST("/api/events", {
+    body: {
+      title: `E2E Past Controller Booking Event ${suffix}`,
+      title_en: `E2E Past Controller Booking Event EN ${suffix}`,
+      description: "",
+      start_at: "2020-11-20T10:00:00Z",
+      end_at: "2020-11-20T13:00:00Z",
+      start_atc_booking_at: "2020-11-01T00:00:00Z",
+    },
+  });
+  expect(pastEvent.response.status).toBe(200);
+
+  const pastPosition = await bookingAdmin.client.POST(
+    "/api/events/{event_id}/controllers",
+    {
+      params: { path: { event_id: pastEvent.data!.id } },
+      body: {
+        callsign: "ZBAA_TWR",
+        start_at: "2020-11-20T10:30:00Z",
+        end_at: "2020-11-20T12:30:00Z",
+        remarks: "",
+        position_kind_id: "TWR",
+        minimum_controller_state: "student",
+      },
+    },
+  );
+  expect(pastPosition.response.status).toBe(200);
+
+  const params = {
+    path: {
+      event_id: pastEvent.data!.id,
+      position_id: pastPosition.data!.id,
+    },
+  };
+
+  const selfBook = await controller.client.PUT(
+    "/api/events/{event_id}/controllers/{position_id}/booking",
+    { params, body: {} },
+  );
+  expect(selfBook.response.status).toBe(409);
+  expect(selfBook.error?.type).toBe(
+    "urn:vatprc-uniapi-error:event-not-in-booking-time",
+  );
+
+  const adminAssign = await bookingAdmin.client.PUT(
+    "/api/events/{event_id}/controllers/{position_id}/booking",
+    { params, body: { user_id: controller.id } },
+  );
+  expect(adminAssign.response.status).toBe(200);
+
+  const selfCancel = await controller.client.DELETE(
+    "/api/events/{event_id}/controllers/{position_id}/booking",
+    { params },
+  );
+  expect(selfCancel.response.status).toBe(409);
+  expect(selfCancel.error?.type).toBe(
+    "urn:vatprc-uniapi-error:event-not-in-booking-time",
+  );
+});

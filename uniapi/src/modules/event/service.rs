@@ -427,11 +427,7 @@ impl EventService {
             return Err(EventServiceError::AtcPositionBooked);
         }
         let event = self.find(position.event_id).await?;
-        if event
-            .start_atc_booking_at
-            .is_some_and(|start_at| Utc::now() <= start_at)
-            && !is_admin_booking
-        {
+        if !is_admin_booking && !Self::is_in_atc_booking_period(&event, Utc::now()) {
             return Err(EventServiceError::NotInBookingPeriod);
         }
         if !self
@@ -488,6 +484,9 @@ impl EventService {
         let booking_user_id = booking.user_id;
         let user = self.optional_user(Some(booking_user_id)).await?;
         let event = self.find(position.event_id).await?;
+        if !is_admin && !Self::is_in_atc_booking_period(&event, Utc::now()) {
+            return Err(EventServiceError::NotInBookingPeriod);
+        }
         if booking_user_id != current_user_id && !is_admin {
             return Err(EventServiceError::AtcPositionBookedByAnotherUser);
         }
@@ -516,6 +515,13 @@ impl EventService {
         } else {
             Err(EventServiceError::EventNotFound(event_id))
         }
+    }
+
+    fn is_in_atc_booking_period(event: &Event, now: DateTime<Utc>) -> bool {
+        event
+            .start_atc_booking_at
+            .is_none_or(|start_at| now > start_at)
+            && now < event.start_at
     }
 
     async fn with_slot_user(&self, slot: EventSlot) -> Result<EventSlotView, EventServiceError> {
