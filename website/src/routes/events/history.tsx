@@ -1,78 +1,14 @@
 import { EventCard } from "@/components/event/event-card";
 import { components } from "@/lib/api";
 import { $api } from "@/lib/client";
+import { getQuarterOptions, getRangeQuery, type RangeOption, RECENT_RANGE } from "@/lib/event-history";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Alert, Select, Skeleton } from "@mantine/core";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { endOfDay, endOfQuarter, formatISO, startOfDay, startOfQuarter, subMonths } from "date-fns";
 import type { FC } from "react";
-
-const RECENT_RANGE = "recent";
-const QUARTER_PATTERN = /^\d{4}Q[1-4]$/;
-const QUARTER_COUNT = 12;
 
 type HistorySearch = {
   range: string;
-};
-
-type RangeOption = {
-  label: string;
-  value: string;
-};
-
-const getQuarterValue = (date: Date) => {
-  return `${date.getUTCFullYear()}Q${Math.floor(date.getUTCMonth() / 3) + 1}`;
-};
-
-const parseQuarterRange = (value: string) => {
-  if (!QUARTER_PATTERN.test(value)) return null;
-
-  const year = Number(value.slice(0, 4));
-  const quarter = Number(value.slice(-1));
-  const start = startOfQuarter(new Date(Date.UTC(year, (quarter - 1) * 3, 1)));
-  const end = endOfQuarter(start);
-
-  return { start, end };
-};
-
-const getRecentRange = () => {
-  const now = new Date();
-  return {
-    since: formatISO(subMonths(now, 3)),
-    until: formatISO(now),
-  };
-};
-
-const getQuarterOptions = () => {
-  const currentQuarter = startOfQuarter(new Date());
-
-  return Array.from({ length: QUARTER_COUNT }, (_, index): RangeOption => {
-    const quarterDate = new Date(
-      Date.UTC(currentQuarter.getFullYear(), currentQuarter.getMonth() - index * 3, currentQuarter.getDate()),
-    );
-    const quarterValue = getQuarterValue(quarterDate);
-
-    return {
-      value: quarterValue,
-      label: quarterValue,
-    };
-  });
-};
-
-const getRangeQuery = (range: string) => {
-  if (range === RECENT_RANGE) {
-    return getRecentRange();
-  }
-
-  const quarterRange = parseQuarterRange(range);
-  if (quarterRange) {
-    return {
-      since: formatISO(startOfDay(quarterRange.start)),
-      until: formatISO(endOfDay(quarterRange.end)),
-    };
-  }
-
-  return getRecentRange();
 };
 
 const RouteComponent: FC = () => {
