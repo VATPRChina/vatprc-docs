@@ -64,14 +64,22 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
       queryClient.invalidateQueries($api.queryOptions("get", "/api/events/past")),
     ]);
 
-  const { mutateAsync: create, error: createError } = $api.useMutation("post", "/api/events", {
+  const {
+    mutate: create,
+    isPending: isCreatePending,
+    error: createError,
+  } = $api.useMutation("post", "/api/events", {
     onSuccess: wrapPromiseWithLog(async () => {
       close();
       form.reset();
       await invalidateEventLists();
     }),
   });
-  const { mutateAsync: update, error: updateError } = $api.useMutation("put", "/api/events/{id}", {
+  const {
+    mutate: update,
+    isPending: isUpdatePending,
+    error: updateError,
+  } = $api.useMutation("put", "/api/events/{id}", {
     onSuccess: wrapPromiseWithLog(async () => {
       close();
       await Promise.all([
@@ -86,6 +94,7 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
       ]);
     }),
   });
+  const isMutating = isCreatePending || isUpdatePending;
   const defaultStartAt = setMinutes(setSeconds(addHours(Date.now(), 1), 0), 0);
   const form = useForm({
     defaultValues: {
@@ -108,9 +117,9 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
         vatsim_link: value.vatsim_link?.trim() || null,
       };
       if (eventId) {
-        return update({ params: { path: { id: eventId ?? NULL_ULID } }, body });
+        update({ params: { path: { id: eventId } }, body });
       } else {
-        return create({ body });
+        create({ body });
       }
     },
     listeners: {
@@ -318,9 +327,9 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
               )}
             </form.Field>
             <div>
-              <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-                {([canSubmit, isSubmitting]) => (
-                  <Button variant="subtle" type="submit" loading={isSubmitting} disabled={!canSubmit}>
+              <form.Subscribe selector={(state) => state.canSubmit}>
+                {(canSubmit) => (
+                  <Button variant="subtle" type="submit" loading={isMutating} disabled={!canSubmit || isMutating}>
                     {eventId ? t`Save` : t`Create`}
                   </Button>
                 )}
