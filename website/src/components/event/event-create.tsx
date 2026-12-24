@@ -61,6 +61,7 @@ export const CreateEvent: FC<{ eventId?: string }> = ({ eventId }) => {
   const { mutateAsync: create, error: createError } = $api.useMutation("post", "/api/events", {
     onSuccess: () => {
       close();
+      form.reset();
       promiseWithLog(() => queryClient.invalidateQueries($api.queryOptions("get", "/api/events")));
     },
   });
