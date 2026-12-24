@@ -106,6 +106,26 @@ test("POST /api/events/{event_id}/slots cannot be invoked by user", async ({
   expect(response.response.status).toBe(403);
 });
 
+test("POST /api/events/{event_id}/slots rejects leave_at not after enter_at", async ({
+  coordinator,
+  event,
+  airspace,
+}) => {
+  const response = await coordinator.POST("/api/events/{event_id}/slots", {
+    params: { path: { event_id: event.id } },
+    body: {
+      airspace_id: airspace.id,
+      enter_at: "2031-10-20T12:30:00Z",
+      leave_at: "2031-10-20T10:30:00Z",
+      callsign: "CCA999",
+      aircraft_type_icao: "B738",
+    },
+  });
+
+  expect(response.response.status).toBe(400);
+  expect(response.error?.type).toBe("urn:vatprc-uniapi-error:bad-request");
+});
+
 test("GET /api/events/{event_id}/slots lists slots", async ({
   coordinator,
   user,

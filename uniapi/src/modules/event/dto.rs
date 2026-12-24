@@ -38,10 +38,25 @@ impl TryFrom<EventSaveRequest> for EventSave {
     type Error = ApiError;
 
     fn try_from(request: EventSaveRequest) -> Result<Self, Self::Error> {
+        if request.start_at >= request.end_at {
+            return Err(ApiError::bad_request(
+                "end_at",
+                "end_at must be after start_at",
+            ));
+        }
         if request.start_booking_at.is_some() ^ request.end_booking_at.is_some() {
             return Err(ApiError::bad_request(
                 "start_booking_at",
                 "start_booking_at and end_booking_at must be both set or null",
+            ));
+        }
+        if let (Some(start_booking_at), Some(end_booking_at)) =
+            (request.start_booking_at, request.end_booking_at)
+            && start_booking_at >= end_booking_at
+        {
+            return Err(ApiError::bad_request(
+                "end_booking_at",
+                "end_booking_at must be after start_booking_at",
             ));
         }
         Ok(Self {
@@ -154,6 +169,14 @@ impl TryFrom<EventSlotSaveRequest> for EventSlotSave {
     type Error = ApiError;
 
     fn try_from(request: EventSlotSaveRequest) -> Result<Self, Self::Error> {
+        if let Some(leave_at) = request.leave_at
+            && request.enter_at >= leave_at
+        {
+            return Err(ApiError::bad_request(
+                "leave_at",
+                "leave_at must be after enter_at",
+            ));
+        }
         Ok(Self {
             airspace_id: request.airspace_id.parse::<Ulid>()?.into(),
             enter_at: request.enter_at,
@@ -251,6 +274,19 @@ impl TryFrom<EventAtcPositionSaveRequest> for EventAtcPositionSave {
     type Error = ApiError;
 
     fn try_from(request: EventAtcPositionSaveRequest) -> Result<Self, Self::Error> {
+        let callsign = request.callsign.trim().to_uppercase();
+        if callsign.is_empty() {
+            return Err(ApiError::bad_request(
+                "callsign",
+                "callsign must not be empty",
+            ));
+        }
+        if request.start_at >= request.end_at {
+            return Err(ApiError::bad_request(
+                "end_at",
+                "end_at must be after start_at",
+            ));
+        }
         if request
             .position_kind_id
             .parse::<ControllerPositionKind>()
@@ -262,7 +298,7 @@ impl TryFrom<EventAtcPositionSaveRequest> for EventAtcPositionSave {
             ));
         }
         Ok(Self {
-            callsign: request.callsign,
+            callsign,
             start_at: request.start_at,
             end_at: request.end_at,
             remarks: request.remarks,
@@ -358,4 +394,90 @@ fn normalize_optional_http_url(
         ));
     }
     Ok(Some(trimmed.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::TimeZone;
+
+    use super::*;
+
+    fn sample_event_request() -> EventSaveRequest {
+        EventSaveRequest {
+            title: "Test Event".to_string(),
+            title_en: None,
+            start_at: Utc.with_ymd_and_hms(2030, 1, 15, 10, 0, 0).unwrap(),
+            end_at: Utc.with_ymd_and_hms(2030, 1, 15, 12, 0, 0).unwrap(),
+            start_booking_at: None,
+            end_booking_at: None,
+            start_atc_booking_at: None,
+            image_url: None,
+            community_link: Some("  ".to_string()),
+            vatsim_link: Some("https://my.vatsim.net/events/1".to_string()),
+            description: String::new(),
+        }
+    }
+
+    #[test]
+    fn validates_and_normalizes_event_urls() {
+        let saved = EventSave::try_from(sample_event_request()).unwrap();
+        assert_eq!(saved.community_link, None);
+        assert_eq!(
+            saved.vatsim_link.as_deref(),
+            Some("https://my.vatsim.net/events/1")
+        );
+
+        let mut invalid_scheme = sample_event_request();
+        invalid_scheme.community_link = Some("javascript:alert(1)".to_string());
+        assert_eq!(
+            EventSave::try_from(invalid_scheme).unwrap_err().identifier(),
+            "BadRequest"
+        );
+
+        let mut missing_scheme = sample_event_request();
+        missing_scheme.vatsim_link = Some("community.vatprc.net/t/123".to_string());
+        assert_eq!(
+            EventSave::try_from(missing_scheme).unwrap_err().identifier(),
+            "BadRequest"
+        );
+    }
+
+    #[test]
+    fn rejects_reversed_event_and_position_time_ranges() {
+        let mut reversed_event = sample_event_request();
+        reversed_event.end_at = reversed_event.start_at;
+        assert_eq!(
+            EventSave::try_from(reversed_event).unwrap_err().identifier(),
+            "BadRequest"
+        );
+
+        let reversed_slot = EventSlotSaveRequest {
+            airspace_id: Ulid::generate().to_string(),
+            enter_at: Utc.with_ymd_and_hms(2030, 1, 15, 12, 0, 0).unwrap(),
+            leave_at: Some(Utc.with_ymd_and_hms(2030, 1, 15, 11, 0, 0).unwrap()),
+            callsign: None,
+            aircraft_type_icao: None,
+        };
+        assert_eq!(
+            EventSlotSave::try_from(reversed_slot)
+                .unwrap_err()
+                .identifier(),
+            "BadRequest"
+        );
+
+        let invalid_position = EventAtcPositionSaveRequest {
+            callsign: " ".to_string(),
+            start_at: Utc.with_ymd_and_hms(2030, 1, 15, 10, 0, 0).unwrap(),
+            end_at: Utc.with_ymd_and_hms(2030, 1, 15, 12, 0, 0).unwrap(),
+            remarks: None,
+            position_kind_id: "TWR".to_string(),
+            minimum_controller_state: UserControllerState::Student,
+        };
+        assert_eq!(
+            EventAtcPositionSave::try_from(invalid_position)
+                .unwrap_err()
+                .identifier(),
+            "BadRequest"
+        );
+    }
 }
