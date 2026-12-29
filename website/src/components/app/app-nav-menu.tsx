@@ -3,29 +3,65 @@ import { LanguageToggle } from "./language-toggle";
 import { ModeToggleSegmented } from "./theme-toggle";
 import { UserInfo } from "./user-info";
 import { usePermissions, UserRole } from "@/lib/client";
-import { cn } from "@/lib/utils";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Accordion, Button, Drawer, Menu } from "@mantine/core";
 import { Link, useLocation } from "@tanstack/react-router";
-import { ComponentProps, Fragment, PropsWithChildren, useState } from "react";
-import { TbChevronDown, TbExternalLink } from "react-icons/tb";
+import { ComponentProps, PropsWithChildren, useState } from "react";
+import type { IconType } from "react-icons";
+import {
+  TbChevronDown,
+  TbExternalLink,
+  TbInfoCircle,
+  TbUsers,
+  TbShieldLock,
+  TbScale,
+  TbNotes,
+  TbPhoto,
+  TbCode,
+  TbMessages,
+  TbCalendarEvent,
+  TbSpeakerphone,
+  TbUserSearch,
+  TbPhotoUp,
+  TbTable,
+  TbRoute,
+  TbPlaneDeparture,
+  TbBook,
+  TbHeadset,
+  TbApps,
+  TbMap,
+  TbCloud,
+  TbCheckupList,
+  TbRadar,
+  TbListDetails,
+  TbStairsUp,
+  TbFilePlus,
+  TbArrowsExchange,
+  TbSchool,
+  TbFiles,
+  TbPackage,
+  TbFileCertificate,
+  TbWorld,
+  TbRulerMeasure,
+  TbRadio,
+  TbBook2,
+  TbPlane,
+  TbBan,
+  TbRadar2,
+} from "react-icons/tb";
 
 interface NavItem {
   label: MessageDescriptor;
   href: string;
   external?: boolean;
-  large?: boolean;
-  divider?: boolean;
+  icon: IconType;
   requireRole?: UserRole | UserRole[];
-  className?: string;
 }
 
 interface NavGroupData {
   title: MessageDescriptor;
-  requireRole?: UserRole;
-  singleColumn?: boolean;
   items: NavItem[];
 }
 
@@ -41,93 +77,86 @@ const getActiveGroup = (pathname: string, groups: readonly NavGroupData[]): numb
   return index === -1 ? undefined : index;
 };
 
-const contents: NavGroupData[] = [
+const volunteerItems: NavItem[] = [
+  { icon: TbUserSearch, label: msg`User List`, href: "/users" },
+  { icon: TbPhotoUp, label: msg`Image Upload Tool`, href: "/docs/utils/image" },
+  { icon: TbTable, label: msg`Sheet Management`, href: "/sheets", requireRole: "staff" },
   {
-    title: msg`About Us`,
-    items: [
-      { label: msg`Introduction`, href: "/division/introduction", large: true, className: "row-span-3" },
-      { label: msg`Staff`, href: "/division/staff" },
-      { label: msg`Privacy Policy`, href: "/division/privacy" },
-      { label: msg`Division Policies`, href: "/division/policy" },
-      { label: msg`Meeting Notes`, href: "/division/meeting" },
-      { label: msg`Logo Pack`, href: "https://files.vatprc.net/VATPRC_2022_Logo_Pack_v1.0.zip", external: true },
-      { label: msg`API Document`, href: "/division/api", external: true, divider: true },
-    ],
+    icon: TbRoute,
+    label: msg`Preferred Routes`,
+    href: "/navdata/preferred-routes",
+    requireRole: ["event-coordinator", "operation-director-assistant"],
   },
+];
+
+const getContents = (volunteer: boolean): NavGroupData[] => [
   {
-    title: msg`Operation`,
+    title: msg`Division`,
     items: [
-      { label: msg`Airspace`, href: "/airspace/fir", large: true, className: "row-span-4" },
-      { label: msg`China RVSM`, href: "/airspace/rvsm" },
-      { label: msg`ATC Positions & Frequencies`, href: "/airspace/station" },
-      { label: msg`Standard Operation Procedures`, href: "/airspace/sop" },
-      { label: msg`VFR Policy`, href: "/airspace/vfr" },
-      { label: msg`Restricted Airspaces`, href: "/airspace/restricted" },
-      { label: msg`Radar Coverage`, href: "/airspace/radar-coverage" },
-    ],
-  },
-  {
-    title: msg`Pilots`,
-    items: [
-      { label: msg`Start to Fly`, href: "/pilot/start-to-fly", large: true, className: "row-span-2" },
-      { label: msg`Introduction to Fly`, href: "/pilot/introduction-to-fly" },
-      { label: msg`Community & Teamspeak 3`, href: "/pilot/ts3" },
+      { icon: TbInfoCircle, label: msg`Introduction`, href: "/division/introduction" },
+      { icon: TbUsers, label: msg`Staff`, href: "/division/staff" },
+      { icon: TbShieldLock, label: msg`Privacy Policy`, href: "/division/privacy" },
+      { icon: TbScale, label: msg`Division Policies`, href: "/division/policy" },
+      { icon: TbNotes, label: msg`Meeting Notes`, href: "/division/meeting" },
       {
-        label: msg`Pilot Softwares`,
-        href: "/pilot/pilot-softwares",
-        large: true,
-        className: "row-span-3",
-        divider: true,
+        icon: TbPhoto,
+        label: msg`Logo Pack`,
+        href: "https://files.vatprc.net/VATPRC_2022_Logo_Pack_v1.0.zip",
+        external: true,
       },
-      { label: msg`Charts`, href: "https://chartfox.org/", external: true },
-      { label: msg`Weather`, href: "https://metar-taf.com/", external: true },
-      { label: msg`Flight plan checker`, href: "/flights" },
-    ],
-  },
-  {
-    title: msg`Controllers`,
-    items: [
-      { label: msg`ATC Center`, href: "/controllers", large: true, className: "row-span-4" },
-      { label: msg`Controller List`, href: "/controller/controller-list" },
-      { label: msg`Progression Guide`, href: "/controller/controller-regulations" },
-      { label: msg`Controller Application`, href: "/controllers/applications/new" },
-      { label: msg`Visiting & Transfer`, href: "/controller/visiting-and-transferring" },
-      { label: msg`Moodle`, href: "https://moodle.vatprc.net", external: true, divider: true },
-      { label: msg`Sector Files`, href: "/controller/sector" },
+      { icon: TbCode, label: msg`API Document`, href: "/division/api", external: true },
+      { icon: TbMessages, label: msg`Forum`, href: "https://community.vatprc.net", external: true },
+      { icon: TbCalendarEvent, label: msg`Event`, href: "/events" },
       {
-        label: msg`vatSys Releases`,
-        href: "/controller/sector-releases",
-        requireRole: ["controller", "software-engineer"],
-      },
-      { label: msg`Letter of Agreement`, href: "/controller/loa" },
-    ],
-  },
-  {
-    title: msg`Community`,
-    singleColumn: true,
-    items: [
-      { label: msg`Forum`, href: "https://community.vatprc.net", external: true, large: true },
-      { label: msg`Event`, href: "/events", large: true },
-      {
+        icon: TbSpeakerphone,
         label: msg`Announcement`,
         href: "https://community.vatprc.net/c/69-category/12-category/12",
         external: true,
       },
+      ...(volunteer ? volunteerItems : []),
     ],
   },
   {
-    title: msg`Admin`,
-    requireRole: "volunteer",
+    title: msg`Pilot`,
     items: [
-      { label: msg`Event`, href: "/events" },
-      { label: msg`User List`, href: "/users" },
-      { label: msg`Image Upload Tool`, href: "/docs/utils/image" },
-      { label: msg`Sheet Management`, href: "/sheets", requireRole: "staff" },
+      { icon: TbPlaneDeparture, label: msg`Start to Fly`, href: "/pilot/start-to-fly" },
+      { icon: TbBook, label: msg`Introduction to Fly`, href: "/pilot/introduction-to-fly" },
+      { icon: TbHeadset, label: msg`Community & Teamspeak 3`, href: "/pilot/ts3" },
+      { icon: TbApps, label: msg`Pilot Softwares`, href: "/pilot/pilot-softwares" },
+      { icon: TbMap, label: msg`Charts`, href: "https://chartfox.org/", external: true },
+      { icon: TbCloud, label: msg`Weather`, href: "https://metar-taf.com/", external: true },
+      { icon: TbCheckupList, label: msg`Flight plan checker`, href: "/flights" },
+    ],
+  },
+  {
+    title: msg`Controller`,
+    items: [
+      { icon: TbRadar, label: msg`ATC Center`, href: "/controllers" },
+      { icon: TbListDetails, label: msg`Controller List`, href: "/controller/controller-list" },
+      { icon: TbStairsUp, label: msg`Progression Guide`, href: "/controller/controller-regulations" },
+      { icon: TbFilePlus, label: msg`Controller Application`, href: "/controllers/applications/new" },
+      { icon: TbArrowsExchange, label: msg`Visiting & Transfer`, href: "/controller/visiting-and-transferring" },
+      { icon: TbSchool, label: msg`Moodle`, href: "https://moodle.vatprc.net", external: true },
+      { icon: TbFiles, label: msg`Sector Files`, href: "/controller/sector" },
       {
-        label: msg`Preferred Routes`,
-        href: "/navdata/preferred-routes",
-        requireRole: ["event-coordinator", "operation-director-assistant"],
+        icon: TbPackage,
+        label: msg`vatSys Releases`,
+        href: "/controller/sector-releases",
+        requireRole: ["controller", "software-engineer"],
       },
+      { icon: TbFileCertificate, label: msg`Letter of Agreement`, href: "/controller/loa" },
+    ],
+  },
+  {
+    title: msg`Airspace`,
+    items: [
+      { icon: TbWorld, label: msg`Airspace`, href: "/airspace/fir" },
+      { icon: TbRulerMeasure, label: msg`China RVSM`, href: "/airspace/rvsm" },
+      { icon: TbRadio, label: msg`ATC Positions & Frequencies`, href: "/airspace/station" },
+      { icon: TbBook2, label: msg`Standard Operation Procedures`, href: "/airspace/sop" },
+      { icon: TbPlane, label: msg`VFR Policy`, href: "/airspace/vfr" },
+      { icon: TbBan, label: msg`Restricted Airspaces`, href: "/airspace/restricted" },
+      { icon: TbRadar2, label: msg`Radar Coverage`, href: "/airspace/radar-coverage" },
     ],
   },
 ];
@@ -138,56 +167,43 @@ const MaybeRequireRole: React.FC<PropsWithChildren<{ role?: UserRole | UserRole[
 }: PropsWithChildren<{ role?: UserRole | UserRole[] }>) =>
   role ? <RequireRole role={role}>{children}</RequireRole> : children;
 
-const NavMenuLink: React.FC<{ item: NavItem; row?: boolean }> = ({ item, row }: { item: NavItem; row?: boolean }) => {
+const NavMenuLink: React.FC<{ item: NavItem }> = ({ item }: { item: NavItem }) => {
   const { i18n } = useLingui();
-  const cnLink = row
-    ? cn(
-        "block p-4 hover:bg-gray-100 active:bg-gray-200 dark:hover:bg-gray-900 dark:active:bg-gray-800",
-        item.large && "font-bold",
-      )
-    : item.large
-      ? cn("large-item flex items-end", item.className)
-      : cn("item", item.className);
-
+  const className =
+    "relative flex h-full flex-col items-center justify-center gap-2 rounded-lg border bg-gray-50 p-3 text-center text-sm font-medium leading-tight hover:border-vatprc/40 hover:bg-vatprc/5 focus-visible:outline-vatprc dark:border-gray-700 dark:bg-gray-900 dark:hover:border-vatprc-bright dark:hover:bg-gray-800";
   const inner = (
-    <h3 className={cn(item.external && "flex items-center gap-1")}>
+    <>
+      <item.icon size={24} aria-hidden className="text-vatprc dark:text-vatprc-bright" />
       {i18n._(item.label)}
-      {item.external && <TbExternalLink size={12} />}
-    </h3>
+      {item.external && <TbExternalLink aria-hidden className="text-dimmed absolute top-2 right-2" size={14} />}
+    </>
   );
 
   return item.external ? (
-    <a role="listitem" className={cnLink} href={item.href} target="_blank" rel="noopener noreferrer">
+    <a className={className} href={item.href} target="_blank" rel="noopener noreferrer">
       {inner}
     </a>
   ) : (
-    <Link role="listitem" className={cnLink} to={item.href}>
+    <Link className={className} to={item.href}>
       {inner}
     </Link>
   );
 };
 
-const NavGroupItems: React.FC<{ group: NavGroupData; row?: boolean }> = ({
-  group,
-  row,
-}: {
-  group: NavGroupData;
-  row?: boolean;
-}) => (
-  <ul className={row ? "flex flex-col gap-1" : group.singleColumn ? "nav-list-column" : "nav-list-grid"}>
-    {group.items.map((item, i) => (
-      <Fragment key={i}>
-        {item.divider && <hr className={row ? "my-1 border-black/15 dark:border-white/20" : "col-span-full"} />}
-        <MaybeRequireRole role={item.requireRole}>
-          <NavMenuLink item={item} row={row} />
-        </MaybeRequireRole>
-      </Fragment>
+const NavGroupItems: React.FC<{ group: NavGroupData }> = ({ group }: { group: NavGroupData }) => (
+  <ul className="grid auto-rows-fr grid-cols-2 gap-2 lg:w-144 lg:grid-cols-4 lg:p-2">
+    {group.items.map((item) => (
+      <MaybeRequireRole key={item.href} role={item.requireRole}>
+        <li>
+          <NavMenuLink item={item} />
+        </li>
+      </MaybeRequireRole>
     ))}
   </ul>
 );
 
 export const NavMenu: React.FC<ComponentProps<"div">> = (props) => {
-  const roles = usePermissions();
+  const contents = getContents(usePermissions().includes("volunteer"));
   const { i18n } = useLingui();
   const pathname = useLocation({ select: (location) => location.pathname });
   const activeIndex = getActiveGroup(pathname, contents);
@@ -195,45 +211,38 @@ export const NavMenu: React.FC<ComponentProps<"div">> = (props) => {
 
   return (
     <div {...props} className="flex flex-wrap items-center gap-1">
-      {contents.map((group, i) => {
-        if (group.requireRole && !roles.includes(group.requireRole)) {
-          return null;
-        }
-        return (
-          <Menu
-            key={i}
-            trigger="click-hover"
-            position="bottom-start"
-            opened={openedIndex === i}
-            onChange={(opened) => setOpenedIndex((current) => (opened ? i : current === i ? null : current))}
-          >
-            <Menu.Target>
-              <Button
-                variant="subtle"
-                color="gray"
-                className="group"
-                style={{
-                  borderBottom: `2px solid ${i === activeIndex ? "var(--color-vatprc)" : "transparent"}`,
-                }}
-                rightSection={
-                  <TbChevronDown size={14} className="transition-transform group-aria-expanded:rotate-180" />
-                }
-              >
-                {i18n._(group.title)}
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown className="flex flex-col gap-1">
-              <NavGroupItems group={group} />
-            </Menu.Dropdown>
-          </Menu>
-        );
-      })}
+      {contents.map((group, i) => (
+        <Menu
+          key={i}
+          trigger="click-hover"
+          position="bottom-start"
+          opened={openedIndex === i}
+          onChange={(opened) => setOpenedIndex((current) => (opened ? i : current === i ? null : current))}
+        >
+          <Menu.Target>
+            <Button
+              variant="subtle"
+              color="gray"
+              className="group"
+              style={{
+                borderBottom: `2px solid ${i === activeIndex ? "var(--color-vatprc)" : "transparent"}`,
+              }}
+              rightSection={<TbChevronDown size={14} className="transition-transform group-aria-expanded:rotate-180" />}
+            >
+              {i18n._(group.title)}
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown onClick={() => setOpenedIndex(null)}>
+            <NavGroupItems group={group} />
+          </Menu.Dropdown>
+        </Menu>
+      ))}
     </div>
   );
 };
 
 export const NavMenuDrawer: React.FC<ComponentProps<typeof Drawer>> = (props) => {
-  const roles = usePermissions();
+  const contents = getContents(usePermissions().includes("volunteer"));
   const { i18n } = useLingui();
   const pathname = useLocation({ select: (location) => location.pathname });
   const activeIndex = getActiveGroup(pathname, contents);
@@ -249,19 +258,14 @@ export const NavMenuDrawer: React.FC<ComponentProps<typeof Drawer>> = (props) =>
           <UserInfo />
         </div>
         <Accordion defaultValue={activeIndex === undefined ? null : String(activeIndex)}>
-          {contents.map((group, i) => {
-            if (group.requireRole && !roles.includes(group.requireRole)) {
-              return null;
-            }
-            return (
-              <Accordion.Item key={i} value={String(i)}>
-                <Accordion.Control>{i18n._(group.title)}</Accordion.Control>
-                <Accordion.Panel className="flex flex-col gap-1">
-                  <NavGroupItems group={group} row />
-                </Accordion.Panel>
-              </Accordion.Item>
-            );
-          })}
+          {contents.map((group, i) => (
+            <Accordion.Item key={i} value={String(i)}>
+              <Accordion.Control>{i18n._(group.title)}</Accordion.Control>
+              <Accordion.Panel>
+                <NavGroupItems group={group} />
+              </Accordion.Panel>
+            </Accordion.Item>
+          ))}
         </Accordion>
       </div>
     </Drawer>
