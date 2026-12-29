@@ -62,9 +62,6 @@ msgstr "训练申请可以包含多个时段。每个时段代表你可用于训
 msgid "Aborted"
 msgstr "已中止"
 
-msgid "About Us"
-msgstr "关于我们"
-
 msgid "Absent"
 msgstr "缺席"
 
@@ -82,9 +79,6 @@ msgstr "添加字段"
 
 msgid "Add position"
 msgstr "添加席位"
-
-msgid "Admin"
-msgstr "管理"
 
 msgid "AFV Facility Engineer"
 msgstr "AFV 设备工程师"
@@ -408,9 +402,6 @@ msgstr "清除选择可显示所有已启用雷达的覆盖范围。"
 msgid "Comment"
 msgstr "评论"
 
-msgid "Community"
-msgstr "社区"
-
 msgid "Community & Membership Director"
 msgstr "社区会员部主管"
 
@@ -576,6 +567,9 @@ msgstr "差异"
 
 msgid "Direct leg"
 msgstr "直飞段"
+
+msgid "Division"
+msgstr "分部"
 
 msgid "Division Director"
 msgstr "分部主席"
@@ -1266,9 +1260,6 @@ msgstr "打开导航"
 msgid "Operated By"
 msgstr "操作人"
 
-msgid "Operation"
-msgstr "运行"
-
 msgid "Operation Director"
 msgstr "运行部主管"
 
@@ -1308,11 +1299,11 @@ msgstr "所需导航性能能力"
 msgid "Pick value"
 msgstr "请选择"
 
+msgid "Pilot"
+msgstr "飞行员"
+
 msgid "Pilot Softwares"
 msgstr "飞行员软件"
-
-msgid "Pilots"
-msgstr "飞行员"
 
 msgid "Pilots online"
 msgstr "在线机组"

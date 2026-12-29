@@ -62,9 +62,6 @@ msgstr "A training request may contain multiple slots. Each slot represents a ti
 msgid "Aborted"
 msgstr "Aborted"
 
-msgid "About Us"
-msgstr "About Us"
-
 msgid "Absent"
 msgstr "Absent"
 
@@ -82,9 +79,6 @@ msgstr "Add field"
 
 msgid "Add position"
 msgstr "Add position"
-
-msgid "Admin"
-msgstr "Admin"
 
 msgid "AFV Facility Engineer"
 msgstr "AFV Facility Engineer"
@@ -408,9 +402,6 @@ msgstr "Clear the selection to show all enabled radars."
 msgid "Comment"
 msgstr "Comment"
 
-msgid "Community"
-msgstr "Community"
-
 msgid "Community & Membership Director"
 msgstr "Community & Membership Director"
 
@@ -576,6 +567,9 @@ msgstr "Diff"
 
 msgid "Direct leg"
 msgstr "Direct leg"
+
+msgid "Division"
+msgstr "Division"
 
 msgid "Division Director"
 msgstr "Division Director"
@@ -1266,9 +1260,6 @@ msgstr "Open navigation"
 msgid "Operated By"
 msgstr "Operated By"
 
-msgid "Operation"
-msgstr "Operation"
-
 msgid "Operation Director"
 msgstr "Operation Director"
 
@@ -1308,11 +1299,11 @@ msgstr "Performance Based Navigation"
 msgid "Pick value"
 msgstr "Pick value"
 
+msgid "Pilot"
+msgstr "Pilot"
+
 msgid "Pilot Softwares"
 msgstr "Pilot Softwares"
-
-msgid "Pilots"
-msgstr "Pilots"
 
 msgid "Pilots online"
 msgstr "Pilots online"
