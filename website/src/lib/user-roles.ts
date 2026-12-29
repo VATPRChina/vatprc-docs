@@ -25,6 +25,7 @@ export const USER_ROLES = new Map<components["schemas"]["UserRole"], MessageDesc
   ["controller", msg`Controller`],
   ["staff", msg`Staff`],
   ["volunteer", msg`Volunteer`],
+  ["airspace-applicant", msg`Airspace Applicant`],
   ["api-client", msg`API Client`],
   ["user", msg`User`],
 ]);

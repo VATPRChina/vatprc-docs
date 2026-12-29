@@ -101,6 +101,9 @@ msgstr "空域"
 msgid "Airspace altitudes are in metres. Click the map to inspect all sectors at that position."
 msgstr "空域高度单位为米。点击地图可查看该位置各高度的扇区。"
 
+msgid "Airspace Applicant"
+msgstr "空域申请人"
+
 msgid "Airspace at this position"
 msgstr "此处空域"
 
@@ -115,6 +118,9 @@ msgstr "航路方向限制"
 
 msgid "All"
 msgstr "全部"
+
+msgid "All applications"
+msgstr "全部申请"
 
 msgid "All VATPRC positions incl. FSS."
 msgstr "包含 FSS 在内的所有 VATPRC 席位。"
@@ -137,6 +143,9 @@ msgstr "接口客户端"
 msgid "API Document"
 msgstr "API 文档"
 
+msgid "Application failed"
+msgstr "申请失败"
+
 msgid "Application Information"
 msgstr "申请信息"
 
@@ -145,6 +154,9 @@ msgstr "报名审核中"
 
 msgid "Application Review"
 msgstr "申请审核"
+
+msgid "Application submitted"
+msgstr "申请已提交"
 
 msgid "Applied at"
 msgstr "提交于"
@@ -167,6 +179,12 @@ msgstr "如有任何建议或反馈，欢迎通过邮件直接向我们提出，
 
 msgid "Approach"
 msgstr "进近"
+
+msgid "Approve"
+msgstr "批准"
+
+msgid "Approved"
+msgstr "已批准"
 
 msgid "Are you sure to book the slot?"
 msgstr "确定要预订该时段吗？"
@@ -297,6 +315,9 @@ msgstr "不支持预订"
 msgid "Booking:"
 msgstr "预订时间："
 
+msgid "Boundary"
+msgstr "边界类型"
+
 msgid "Briefly describe the target of the training, such as position and lesson content."
 msgstr "简要描述训练目标，例如席位和课程内容。"
 
@@ -351,6 +372,12 @@ msgstr "{callsign} 类别"
 msgid "Center"
 msgstr "区域"
 
+msgid "Center latitude (WGS-84 °)"
+msgstr "中心点纬度（WGS-84 度）"
+
+msgid "Center longitude (WGS-84 °)"
+msgstr "中心点经度（WGS-84 度）"
+
 msgid "Certified"
 msgstr "完整权限"
 
@@ -392,6 +419,9 @@ msgstr "请选择不超过 64 MiB 的 ZIP 文件。"
 
 msgid "CID"
 msgstr "CID"
+
+msgid "Circle"
+msgstr "圆形"
 
 msgid "Clear"
 msgstr "清除"
@@ -529,6 +559,9 @@ msgstr "CTOT"
 msgid "Current quarter"
 msgstr "本季度"
 
+msgid "Danger"
+msgstr "危险区"
+
 msgid "Dark"
 msgstr "暗色"
 
@@ -628,6 +661,9 @@ msgstr "ELDT"
 msgid "Email"
 msgstr "电子邮箱"
 
+msgid "End (UTC)"
+msgstr "截止时间（UTC）"
+
 msgid "End at"
 msgstr "结束时间"
 
@@ -642,6 +678,9 @@ msgstr "结束时间为必填项"
 
 msgid "End time must be after start time"
 msgstr "结束时间必须晚于开始时间"
+
+msgid "End time must be after the start time and in the future."
+msgstr "截止时间必须晚于开始时间和当前时间。"
 
 msgid "English Callsign"
 msgstr "英文呼号"
@@ -663,6 +702,12 @@ msgstr "输入飞行计划进行验证，无需向 VATSIM 提交。"
 
 msgid "Enter at"
 msgstr "进入空域时间"
+
+msgid "Enter at least four valid points, repeating the first point at the end."
+msgstr "请至少输入四个有效坐标点，首尾坐标须相同。"
+
+msgid "Enter decimal latitude, longitude on each line. Repeat the first point to close the polygon."
+msgstr "每行输入一组十进制度数坐标（纬度, 经度）。最后一行重复首个坐标点以闭合多边形。"
 
 msgid "Entity"
 msgstr "实体"
@@ -723,6 +768,9 @@ msgstr "无法导入时刻。"
 
 msgid "Failed to load announcements."
 msgstr "无法加载公告。"
+
+msgid "Failed to load applications"
+msgstr "加载空域申请失败"
 
 msgid "Failed to load ATC positions"
 msgstr "无法加载管制席位"
@@ -972,6 +1020,9 @@ msgstr "保持巡航高度层不低于 {minimal_altitude} 英尺。"
 msgid "Kind"
 msgstr "类型"
 
+msgid "Label"
+msgstr "标签信息"
+
 msgid "Last validated flight plan"
 msgstr "上次验证的飞行计划"
 
@@ -1007,6 +1058,12 @@ msgstr "累计"
 
 msgid "Light"
 msgstr "浅色"
+
+msgid "Limited Airspace Applications"
+msgstr "受限空域申请"
+
+msgid "Limited airspace type"
+msgstr "受限空域种类"
 
 msgid "List of LOAs"
 msgstr "移交协议书列表"
@@ -1056,6 +1113,12 @@ msgstr "中国大陆"
 msgid "Match designated route"
 msgstr "符合指定航路"
 
+msgid "Maximum altitude (ft)"
+msgstr "最高高度（英尺）"
+
+msgid "Maximum altitude must exceed minimum altitude."
+msgstr "最高高度必须高于最低高度。"
+
 msgid "Maximum available coverage range"
 msgstr "最大可用覆盖范围"
 
@@ -1095,6 +1158,9 @@ msgstr "公制单数飞行高度层（米）"
 msgid "Military"
 msgstr "军用"
 
+msgid "Minimum altitude (ft)"
+msgstr "最低高度（英尺）"
+
 msgid "Minimum launcher version"
 msgstr "最低启动器版本"
 
@@ -1123,6 +1189,9 @@ msgid "My account belongs to VATPRC division."
 msgstr "我的 VATSIM 账号属于 VATPRC 分部。"
 
 msgid "My Application"
+msgstr "我的申请"
+
+msgid "My applications"
 msgstr "我的申请"
 
 msgid "My ATC Bookings"
@@ -1154,6 +1223,9 @@ msgstr "无空域覆盖"
 
 msgid "no airway requiring approval"
 msgstr "无需要许可的航路"
+
+msgid "No applications yet"
+msgstr "暂无申请"
 
 msgid "No comments"
 msgstr "暂无评论"
@@ -1326,6 +1398,9 @@ msgstr "请稍后重试。"
 msgid "Please wait while being logged in."
 msgstr "正在登入，请稍等片刻。"
 
+msgid "Polygon"
+msgstr "多边形"
+
 msgid "Position"
 msgstr "席位"
 
@@ -1344,6 +1419,9 @@ msgstr "隐私政策"
 msgid "Progression Guide"
 msgstr "晋升指引"
 
+msgid "Prohibited"
+msgstr "禁区"
+
 msgid "Provision Moodle"
 msgstr "开通 Moodle"
 
@@ -1358,6 +1436,12 @@ msgstr "雷达详情"
 
 msgid "Radars used for coverage"
 msgstr "参与覆盖计算的雷达"
+
+msgid "Radius (NM)"
+msgstr "半径（海里）"
+
+msgid "Radius must be positive."
+msgstr "半径必须大于零。"
 
 msgid "Rating"
 msgstr "评级"
@@ -1398,6 +1482,9 @@ msgstr "备注"
 msgid "Remarks"
 msgstr "备注"
 
+msgid "Remarks (optional)"
+msgstr "备注（选填）"
+
 msgid "Remove row"
 msgstr "移除此行"
 
@@ -1413,6 +1500,9 @@ msgstr "资源"
 msgid "Respond"
 msgstr "回复"
 
+msgid "Restricted"
+msgstr "限制区"
+
 msgid "Restricted Airspace"
 msgstr "受限空域"
 
@@ -1427,6 +1517,9 @@ msgstr "重试"
 
 msgid "Review"
 msgstr "审核"
+
+msgid "Review failed"
+msgstr "审批失败"
 
 msgid "RNAV1 equipment"
 msgstr "RNAV1 设备"
@@ -1577,6 +1670,9 @@ msgstr "常规"
 
 msgid "Standard Operation Procedures"
 msgstr "标准运行程序"
+
+msgid "Start (UTC)"
+msgstr "开始时间（UTC）"
 
 msgid "Start and End booking time must be both set or unset"
 msgstr "开始和结束预订时间必须同时设置或同时不设置"
@@ -1960,6 +2056,9 @@ msgstr "很遗憾地通知您，您的申请已被拒绝。详情请查看备注
 msgid "Weather"
 msgstr "天气"
 
+msgid "WGS-84 coordinates"
+msgstr "WGS-84 坐标"
+
 msgid "What do you want to do today?"
 msgstr "今天想要做什么？"
 
@@ -1974,6 +2073,9 @@ msgstr "撤回"
 
 msgid "Yes"
 msgstr "是"
+
+msgid "You do not have access to limited airspace applications."
+msgstr "你没有访问受限空域申请页面的权限。"
 
 msgid "You have no training sessions yet. Apply for a training to get started."
 msgstr "你还没有训练记录，报名一次训练开始你的进阶之旅。"

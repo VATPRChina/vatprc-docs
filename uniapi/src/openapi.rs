@@ -13,6 +13,7 @@ use utoipa::{OpenApi, PartialSchema, ToSchema};
         (path = "/", api = crate::modules::user::route::users::ApiDoc),
         (path = "/", api = crate::modules::controller::route::controllers::ApiDoc),
         (path = "/", api = crate::modules::controller::route::user_atc_permissions::ApiDoc),
+        (path = "/", api = crate::modules::limited_airspace::route::ApiDoc),
         (path = "/", api = crate::modules::atc_application::route::ApiDoc),
         (path = "/", api = crate::modules::atc_booking::route::ApiDoc),
         (path = "/", api = crate::modules::atc_position::route::ApiDoc),

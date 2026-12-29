@@ -101,6 +101,9 @@ msgstr "Airspace"
 msgid "Airspace altitudes are in metres. Click the map to inspect all sectors at that position."
 msgstr "Airspace altitudes are in metres. Click the map to inspect all sectors at that position."
 
+msgid "Airspace Applicant"
+msgstr "Airspace Applicant"
+
 msgid "Airspace at this position"
 msgstr "Airspace at this position"
 
@@ -115,6 +118,9 @@ msgstr "airway direction restriction"
 
 msgid "All"
 msgstr "All"
+
+msgid "All applications"
+msgstr "All applications"
 
 msgid "All VATPRC positions incl. FSS."
 msgstr "All VATPRC positions incl. FSS."
@@ -137,6 +143,9 @@ msgstr "API Client"
 msgid "API Document"
 msgstr "API Document"
 
+msgid "Application failed"
+msgstr "Application failed"
+
 msgid "Application Information"
 msgstr "Application Information"
 
@@ -145,6 +154,9 @@ msgstr "Application pending review"
 
 msgid "Application Review"
 msgstr "Application Review"
+
+msgid "Application submitted"
+msgstr "Application submitted"
 
 msgid "Applied at"
 msgstr "Applied at"
@@ -167,6 +179,12 @@ msgstr "Appreciation? Compliment? Criticism? You are welcome to provide feedback
 
 msgid "Approach"
 msgstr "Approach"
+
+msgid "Approve"
+msgstr "Approve"
+
+msgid "Approved"
+msgstr "Approved"
 
 msgid "Are you sure to book the slot?"
 msgstr "Are you sure to book the slot?"
@@ -297,6 +315,9 @@ msgstr "Booking not supported"
 msgid "Booking:"
 msgstr "Booking:"
 
+msgid "Boundary"
+msgstr "Boundary"
+
 msgid "Briefly describe the target of the training, such as position and lesson content."
 msgstr "Briefly describe the target of the training, such as position and lesson content."
 
@@ -351,6 +372,12 @@ msgstr "Category {callsign}"
 msgid "Center"
 msgstr "Center"
 
+msgid "Center latitude (WGS-84 °)"
+msgstr "Center latitude (WGS-84 °)"
+
+msgid "Center longitude (WGS-84 °)"
+msgstr "Center longitude (WGS-84 °)"
+
 msgid "Certified"
 msgstr "Certified"
 
@@ -392,6 +419,9 @@ msgstr "Choose a ZIP that is 64 MiB or smaller."
 
 msgid "CID"
 msgstr "CID"
+
+msgid "Circle"
+msgstr "Circle"
 
 msgid "Clear"
 msgstr "Clear"
@@ -529,6 +559,9 @@ msgstr "CTOT"
 msgid "Current quarter"
 msgstr "Current quarter"
 
+msgid "Danger"
+msgstr "Danger"
+
 msgid "Dark"
 msgstr "Dark"
 
@@ -628,6 +661,9 @@ msgstr "ELDT"
 msgid "Email"
 msgstr "Email"
 
+msgid "End (UTC)"
+msgstr "End (UTC)"
+
 msgid "End at"
 msgstr "End at"
 
@@ -642,6 +678,9 @@ msgstr "End time is required"
 
 msgid "End time must be after start time"
 msgstr "End time must be after start time"
+
+msgid "End time must be after the start time and in the future."
+msgstr "End time must be after the start time and in the future."
 
 msgid "English Callsign"
 msgstr "English Callsign"
@@ -663,6 +702,12 @@ msgstr "Enter a flight plan to run validation without filing it on VATSIM."
 
 msgid "Enter at"
 msgstr "Enter at"
+
+msgid "Enter at least four valid points, repeating the first point at the end."
+msgstr "Enter at least four valid points, repeating the first point at the end."
+
+msgid "Enter decimal latitude, longitude on each line. Repeat the first point to close the polygon."
+msgstr "Enter decimal latitude, longitude on each line. Repeat the first point to close the polygon."
 
 msgid "Entity"
 msgstr "Entity"
@@ -723,6 +768,9 @@ msgstr "Failed to import slots."
 
 msgid "Failed to load announcements."
 msgstr "Failed to load announcements."
+
+msgid "Failed to load applications"
+msgstr "Failed to load applications"
 
 msgid "Failed to load ATC positions"
 msgstr "Failed to load ATC positions"
@@ -972,6 +1020,9 @@ msgstr "Keep curising level not below {minimal_altitude} feet."
 msgid "Kind"
 msgstr "Kind"
 
+msgid "Label"
+msgstr "Label"
+
 msgid "Last validated flight plan"
 msgstr "Last validated flight plan"
 
@@ -1007,6 +1058,12 @@ msgstr "Lifetime"
 
 msgid "Light"
 msgstr "Light"
+
+msgid "Limited Airspace Applications"
+msgstr "Limited Airspace Applications"
+
+msgid "Limited airspace type"
+msgstr "Limited airspace type"
 
 msgid "List of LOAs"
 msgstr "List of LOAs"
@@ -1056,6 +1113,12 @@ msgstr "Mainland"
 msgid "Match designated route"
 msgstr "Match designated route"
 
+msgid "Maximum altitude (ft)"
+msgstr "Maximum altitude (ft)"
+
+msgid "Maximum altitude must exceed minimum altitude."
+msgstr "Maximum altitude must exceed minimum altitude."
+
 msgid "Maximum available coverage range"
 msgstr "Maximum available coverage range"
 
@@ -1095,6 +1158,9 @@ msgstr "metric odd flight level (meters)"
 msgid "Military"
 msgstr "Military"
 
+msgid "Minimum altitude (ft)"
+msgstr "Minimum altitude (ft)"
+
 msgid "Minimum launcher version"
 msgstr "Minimum launcher version"
 
@@ -1125,6 +1191,9 @@ msgstr "My account belongs to VATPRC division."
 msgid "My Application"
 msgstr "My Application"
 
+msgid "My applications"
+msgstr "My applications"
+
 msgid "My ATC Bookings"
 msgstr "My ATC Bookings"
 
@@ -1154,6 +1223,9 @@ msgstr "No airspace"
 
 msgid "no airway requiring approval"
 msgstr "no airway requiring approval"
+
+msgid "No applications yet"
+msgstr "No applications yet"
 
 msgid "No comments"
 msgstr "No comments"
@@ -1326,6 +1398,9 @@ msgstr "Please try again later."
 msgid "Please wait while being logged in."
 msgstr "Please wait while being logged in."
 
+msgid "Polygon"
+msgstr "Polygon"
+
 msgid "Position"
 msgstr "Position"
 
@@ -1344,6 +1419,9 @@ msgstr "Privacy Policy"
 msgid "Progression Guide"
 msgstr "Progression Guide"
 
+msgid "Prohibited"
+msgstr "Prohibited"
+
 msgid "Provision Moodle"
 msgstr "Provision Moodle"
 
@@ -1358,6 +1436,12 @@ msgstr "Radar details"
 
 msgid "Radars used for coverage"
 msgstr "Radars used for coverage"
+
+msgid "Radius (NM)"
+msgstr "Radius (NM)"
+
+msgid "Radius must be positive."
+msgstr "Radius must be positive."
 
 msgid "Rating"
 msgstr "Rating"
@@ -1398,6 +1482,9 @@ msgstr "Remark"
 msgid "Remarks"
 msgstr "Remarks"
 
+msgid "Remarks (optional)"
+msgstr "Remarks (optional)"
+
 msgid "Remove row"
 msgstr "Remove row"
 
@@ -1413,6 +1500,9 @@ msgstr "Resources"
 msgid "Respond"
 msgstr "Respond"
 
+msgid "Restricted"
+msgstr "Restricted"
+
 msgid "Restricted Airspace"
 msgstr "Restricted Airspace"
 
@@ -1427,6 +1517,9 @@ msgstr "Retry"
 
 msgid "Review"
 msgstr "Review"
+
+msgid "Review failed"
+msgstr "Review failed"
 
 msgid "RNAV1 equipment"
 msgstr "RNAV1 equipment"
@@ -1577,6 +1670,9 @@ msgstr "Standard"
 
 msgid "Standard Operation Procedures"
 msgstr "Standard Operation Procedures"
+
+msgid "Start (UTC)"
+msgstr "Start (UTC)"
 
 msgid "Start and End booking time must be both set or unset"
 msgstr "Start and End booking time must be both set or unset"
@@ -1960,6 +2056,9 @@ msgstr "We regret to inform you that your application has been rejected. Please 
 msgid "Weather"
 msgstr "Weather"
 
+msgid "WGS-84 coordinates"
+msgstr "WGS-84 coordinates"
+
 msgid "What do you want to do today?"
 msgstr "What do you want to do today?"
 
@@ -1974,6 +2073,9 @@ msgstr "Withdraw"
 
 msgid "Yes"
 msgstr "Yes"
+
+msgid "You do not have access to limited airspace applications."
+msgstr "You do not have access to limited airspace applications."
 
 msgid "You have no training sessions yet. Apply for a training to get started."
 msgstr "You have no training sessions yet. Apply for a training to get started."

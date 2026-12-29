@@ -150,6 +150,7 @@ pub enum UserRole {
     SoftwareEngineer,
     TechAfvFacilityEngineer,
     Controller,
+    AirspaceApplicant,
     ApiClient,
     User,
 }
