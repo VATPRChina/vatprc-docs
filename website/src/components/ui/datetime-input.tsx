@@ -15,12 +15,11 @@ export const DateTimeInput: FC<DateTimePickerProps> = ({ value, valueFormat, onC
         value={valueUtc}
         valueFormat={valueFormat ?? "YYYY-MM-DD HH:mm[Z]"}
         onChange={onChangeUtc}
-        timePickerProps={
-          timePickerProps ?? {
-            withDropdown: true,
-            presets: getTimeRange({ startTime: "00:00", endTime: "23:00", interval: "01:00" }),
-          }
-        }
+        timePickerProps={{
+          withDropdown: true,
+          presets: getTimeRange({ startTime: "00:00", endTime: "23:00", interval: "01:00" }),
+          ...timePickerProps,
+        }}
         {...props}
       />
       <span className="text-xs">

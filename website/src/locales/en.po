@@ -441,6 +441,9 @@ msgstr "Community & Teamspeak 3"
 msgid "Computed station height"
 msgstr "Computed station height"
 
+msgid "Confirm date and time"
+msgstr "Confirm date and time"
+
 msgid "Connect to the VATSIM network to see your flight here."
 msgstr "Connect to the VATSIM network to see your flight here."
 
@@ -660,9 +663,6 @@ msgstr "ELDT"
 
 msgid "Email"
 msgstr "Email"
-
-msgid "End (UTC)"
-msgstr "End (UTC)"
 
 msgid "End at"
 msgstr "End at"
@@ -919,6 +919,9 @@ msgstr "Ground"
 msgid "Hong Kong"
 msgstr "Hong Kong"
 
+msgid "Hours"
+msgstr "Hours"
+
 msgid "How to fly"
 msgstr "How to fly"
 
@@ -1026,6 +1029,9 @@ msgstr "Label"
 msgid "Last validated flight plan"
 msgstr "Last validated flight plan"
 
+msgid "Latitude must be between -90 and 90."
+msgstr "Latitude must be between -90 and 90."
+
 msgid "Lead Event Coordinator"
 msgstr "Lead Event Coordinator"
 
@@ -1107,6 +1113,9 @@ msgstr "Logo Pack"
 msgid "Logout"
 msgstr "Logout"
 
+msgid "Longitude must be between -180 and 180."
+msgstr "Longitude must be between -180 and 180."
+
 msgid "Mainland"
 msgstr "Mainland"
 
@@ -1175,6 +1184,9 @@ msgstr "Minimum sector version (optional)"
 
 msgid "Minimum State"
 msgstr "Minimum State"
+
+msgid "Minutes"
+msgstr "Minutes"
 
 msgid "Moodle"
 msgstr "Moodle"
@@ -1670,9 +1682,6 @@ msgstr "Standard"
 
 msgid "Standard Operation Procedures"
 msgstr "Standard Operation Procedures"
-
-msgid "Start (UTC)"
-msgstr "Start (UTC)"
 
 msgid "Start and End booking time must be both set or unset"
 msgstr "Start and End booking time must be both set or unset"

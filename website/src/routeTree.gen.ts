@@ -34,7 +34,6 @@ import { Route as UsersIndexRouteImport } from './routes/users/index'
 import { Route as UsersAuditRouteImport } from './routes/users/audit'
 import { Route as UsersMeRouteImport } from './routes/users/me'
 import { Route as DocAirspaceFirRouteImport } from './routes/_doc/airspace/fir'
-import { Route as DocAirspaceRestrictedRouteImport } from './routes/_doc/airspace/restricted'
 import { Route as DocAirspaceRvsmRouteImport } from './routes/_doc/airspace/rvsm'
 import { Route as DocAirspaceSectorsRouteImport } from './routes/_doc/airspace/sectors'
 import { Route as DocAirspaceSopRouteImport } from './routes/_doc/airspace/sop'
@@ -63,6 +62,7 @@ import { Route as ControllersApplicationsNewRouteImport } from './routes/control
 import { Route as ControllersTrainingsIndexRouteImport } from './routes/controllers/trainings/index'
 import { Route as ControllersTrainingsIdRouteImport } from './routes/controllers/trainings/$id'
 import { Route as DocsUtilsImageRouteImport } from './routes/docs/utils/image'
+import { Route as DocAirspaceAreasLimitedRouteImport } from './routes/_doc/airspace/areas/limited'
 import { Route as AirspaceAreasLimitedRequestsRouteImport } from './routes/airspace/areas/limited/requests'
 
 const IndexRoute = IndexRouteImport.update({
@@ -189,11 +189,6 @@ const UsersMeRoute = UsersMeRouteImport.update({
 const DocAirspaceFirRoute = DocAirspaceFirRouteImport.update({
   id: '/_doc/airspace/fir',
   path: '/airspace/fir',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocAirspaceRestrictedRoute = DocAirspaceRestrictedRouteImport.update({
-  id: '/_doc/airspace/restricted',
-  path: '/airspace/restricted',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocAirspaceRvsmRoute = DocAirspaceRvsmRouteImport.update({
@@ -346,6 +341,11 @@ const DocsUtilsImageRoute = DocsUtilsImageRouteImport.update({
   path: '/docs/utils/image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocAirspaceAreasLimitedRoute = DocAirspaceAreasLimitedRouteImport.update({
+  id: '/_doc/airspace/areas/limited',
+  path: '/airspace/areas/limited',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AirspaceAreasLimitedRequestsRoute =
   AirspaceAreasLimitedRequestsRouteImport.update({
     id: '/airspace/areas/limited/requests',
@@ -379,7 +379,6 @@ export interface FileRoutesByFullPath {
   '/flights/': typeof FlightsIndexRoute
   '/users/': typeof UsersIndexRoute
   '/airspace/fir': typeof DocAirspaceFirRoute
-  '/airspace/restricted': typeof DocAirspaceRestrictedRoute
   '/airspace/rvsm': typeof DocAirspaceRvsmRoute
   '/airspace/sectors': typeof DocAirspaceSectorsRoute
   '/airspace/sop': typeof DocAirspaceSopRoute
@@ -408,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications/': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings/': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited': typeof DocAirspaceAreasLimitedRoute
   '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRoutesByTo {
@@ -433,7 +433,6 @@ export interface FileRoutesByTo {
   '/flights': typeof FlightsIndexRoute
   '/users': typeof UsersIndexRoute
   '/airspace/fir': typeof DocAirspaceFirRoute
-  '/airspace/restricted': typeof DocAirspaceRestrictedRoute
   '/airspace/rvsm': typeof DocAirspaceRvsmRoute
   '/airspace/sectors': typeof DocAirspaceSectorsRoute
   '/airspace/sop': typeof DocAirspaceSopRoute
@@ -462,6 +461,7 @@ export interface FileRoutesByTo {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited': typeof DocAirspaceAreasLimitedRoute
   '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRoutesById {
@@ -491,7 +491,6 @@ export interface FileRoutesById {
   '/flights/': typeof FlightsIndexRoute
   '/users/': typeof UsersIndexRoute
   '/_doc/airspace/fir': typeof DocAirspaceFirRoute
-  '/_doc/airspace/restricted': typeof DocAirspaceRestrictedRoute
   '/_doc/airspace/rvsm': typeof DocAirspaceRvsmRoute
   '/_doc/airspace/sectors': typeof DocAirspaceSectorsRoute
   '/_doc/airspace/sop': typeof DocAirspaceSopRoute
@@ -520,6 +519,7 @@ export interface FileRoutesById {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications/': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings/': typeof ControllersTrainingsIndexRoute
+  '/_doc/airspace/areas/limited': typeof DocAirspaceAreasLimitedRoute
   '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRouteTypes {
@@ -550,7 +550,6 @@ export interface FileRouteTypes {
     | '/flights/'
     | '/users/'
     | '/airspace/fir'
-    | '/airspace/restricted'
     | '/airspace/rvsm'
     | '/airspace/sectors'
     | '/airspace/sop'
@@ -579,6 +578,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications/'
     | '/controllers/trainings/'
+    | '/airspace/areas/limited'
     | '/airspace/areas/limited/requests'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -604,7 +604,6 @@ export interface FileRouteTypes {
     | '/flights'
     | '/users'
     | '/airspace/fir'
-    | '/airspace/restricted'
     | '/airspace/rvsm'
     | '/airspace/sectors'
     | '/airspace/sop'
@@ -633,6 +632,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications'
     | '/controllers/trainings'
+    | '/airspace/areas/limited'
     | '/airspace/areas/limited/requests'
   id:
     | '__root__'
@@ -661,7 +661,6 @@ export interface FileRouteTypes {
     | '/flights/'
     | '/users/'
     | '/_doc/airspace/fir'
-    | '/_doc/airspace/restricted'
     | '/_doc/airspace/rvsm'
     | '/_doc/airspace/sectors'
     | '/_doc/airspace/sop'
@@ -690,6 +689,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications/'
     | '/controllers/trainings/'
+    | '/_doc/airspace/areas/limited'
     | '/airspace/areas/limited/requests'
   fileRoutesById: FileRoutesById
 }
@@ -710,7 +710,6 @@ export interface RootRouteChildren {
   UsersMeRoute: typeof UsersMeRoute
   UsersIndexRoute: typeof UsersIndexRoute
   DocAirspaceFirRoute: typeof DocAirspaceFirRoute
-  DocAirspaceRestrictedRoute: typeof DocAirspaceRestrictedRoute
   DocAirspaceRvsmRoute: typeof DocAirspaceRvsmRoute
   DocAirspaceSectorsRoute: typeof DocAirspaceSectorsRoute
   DocAirspaceSopRoute: typeof DocAirspaceSopRoute
@@ -733,6 +732,7 @@ export interface RootRouteChildren {
   DocPilotStartToFlyRoute: typeof DocPilotStartToFlyRoute
   DocPilotTs3Route: typeof DocPilotTs3Route
   DocsUtilsImageRoute: typeof DocsUtilsImageRoute
+  DocAirspaceAreasLimitedRoute: typeof DocAirspaceAreasLimitedRoute
   AirspaceAreasLimitedRequestsRoute: typeof AirspaceAreasLimitedRequestsRoute
 }
 
@@ -911,13 +911,6 @@ declare module '@tanstack/react-router' {
       path: '/airspace/fir'
       fullPath: '/airspace/fir'
       preLoaderRoute: typeof DocAirspaceFirRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_doc/airspace/restricted': {
-      id: '/_doc/airspace/restricted'
-      path: '/airspace/restricted'
-      fullPath: '/airspace/restricted'
-      preLoaderRoute: typeof DocAirspaceRestrictedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_doc/airspace/rvsm': {
@@ -1116,6 +1109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsUtilsImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_doc/airspace/areas/limited': {
+      id: '/_doc/airspace/areas/limited'
+      path: '/airspace/areas/limited'
+      fullPath: '/airspace/areas/limited'
+      preLoaderRoute: typeof DocAirspaceAreasLimitedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/airspace/areas/limited/requests': {
       id: '/airspace/areas/limited/requests'
       path: '/airspace/areas/limited/requests'
@@ -1210,7 +1210,6 @@ const rootRouteChildren: RootRouteChildren = {
   UsersMeRoute: UsersMeRoute,
   UsersIndexRoute: UsersIndexRoute,
   DocAirspaceFirRoute: DocAirspaceFirRoute,
-  DocAirspaceRestrictedRoute: DocAirspaceRestrictedRoute,
   DocAirspaceRvsmRoute: DocAirspaceRvsmRoute,
   DocAirspaceSectorsRoute: DocAirspaceSectorsRoute,
   DocAirspaceSopRoute: DocAirspaceSopRoute,
@@ -1235,6 +1234,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocPilotStartToFlyRoute: DocPilotStartToFlyRoute,
   DocPilotTs3Route: DocPilotTs3Route,
   DocsUtilsImageRoute: DocsUtilsImageRoute,
+  DocAirspaceAreasLimitedRoute: DocAirspaceAreasLimitedRoute,
   AirspaceAreasLimitedRequestsRoute: AirspaceAreasLimitedRequestsRoute,
 }
 export const routeTree = rootRouteImport

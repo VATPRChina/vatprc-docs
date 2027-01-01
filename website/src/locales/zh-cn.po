@@ -441,6 +441,9 @@ msgstr "社群"
 msgid "Computed station height"
 msgstr "计算站高"
 
+msgid "Confirm date and time"
+msgstr "确认日期和时间"
+
 msgid "Connect to the VATSIM network to see your flight here."
 msgstr "连接到 VATSIM 网络后，你的航班将显示在这里。"
 
@@ -660,9 +663,6 @@ msgstr "ELDT"
 
 msgid "Email"
 msgstr "电子邮箱"
-
-msgid "End (UTC)"
-msgstr "截止时间（UTC）"
 
 msgid "End at"
 msgstr "结束时间"
@@ -919,6 +919,9 @@ msgstr "地面"
 msgid "Hong Kong"
 msgstr "香港"
 
+msgid "Hours"
+msgstr "小时"
+
 msgid "How to fly"
 msgstr "如何飞行"
 
@@ -1026,6 +1029,9 @@ msgstr "标签信息"
 msgid "Last validated flight plan"
 msgstr "上次验证的飞行计划"
 
+msgid "Latitude must be between -90 and 90."
+msgstr "纬度必须在 -90 到 90 之间。"
+
 msgid "Lead Event Coordinator"
 msgstr "活动协调员组长"
 
@@ -1107,6 +1113,9 @@ msgstr "视觉标识包"
 msgid "Logout"
 msgstr "登出"
 
+msgid "Longitude must be between -180 and 180."
+msgstr "经度必须在 -180 到 180 之间。"
+
 msgid "Mainland"
 msgstr "中国大陆"
 
@@ -1175,6 +1184,9 @@ msgstr "最低扇区版本（选填）"
 
 msgid "Minimum State"
 msgstr "最低权限"
+
+msgid "Minutes"
+msgstr "分钟"
 
 msgid "Moodle"
 msgstr "Moodle"
@@ -1670,9 +1682,6 @@ msgstr "常规"
 
 msgid "Standard Operation Procedures"
 msgstr "标准运行程序"
-
-msgid "Start (UTC)"
-msgstr "开始时间（UTC）"
 
 msgid "Start and End booking time must be both set or unset"
 msgstr "开始和结束预订时间必须同时设置或同时不设置"

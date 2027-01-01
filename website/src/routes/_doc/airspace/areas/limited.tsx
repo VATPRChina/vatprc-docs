@@ -1,6 +1,8 @@
 import firGeoJsonRaw from "@/assets/map/fir.geojson.json";
 import mapStyle from "@/assets/map/voyager_without_boundary.json";
 import { Map } from "@/components/airspace/map";
+import { RequireRole } from "@/components/require-role";
+import { LinkButton } from "@/components/ui/link-button";
 import { $api } from "@/lib/client";
 import { Vplaaf } from "@/lib/client/vplaaf";
 import { Trans } from "@lingui/react/macro";
@@ -71,9 +73,16 @@ const RouteComponent: FC = () => {
 
   return (
     <div className="container mx-auto flex flex-col gap-4">
-      <h1 className="text-3xl font-bold">
-        <Trans>Restricted Airspaces</Trans>
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">
+          <Trans>Restricted Airspaces</Trans>
+        </h1>
+        <RequireRole role={["airspace-applicant", "operation-director"]}>
+          <LinkButton to="/airspace/areas/limited/requests">
+            <Trans>Limited Airspace Applications</Trans>
+          </LinkButton>
+        </RequireRole>
+      </div>
       <Alert color="yellow">
         <Trans>
           The airspaces listed on this map are either prohibited, restricted, or dangerous. Please refer to
@@ -175,6 +184,6 @@ const RouteComponent: FC = () => {
   );
 };
 
-export const Route = createFileRoute("/_doc/airspace/restricted")({
+export const Route = createFileRoute("/_doc/airspace/areas/limited")({
   component: RouteComponent,
 });

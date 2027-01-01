@@ -1,8 +1,9 @@
+import { DateTimeInput } from "@/components/ui/datetime-input";
 import type { components } from "@/lib/api";
 import { $api } from "@/lib/client";
 import { promiseWithLog } from "@/lib/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Alert, Button, NativeSelect, Textarea, TextInput, type TextInputProps } from "@mantine/core";
+import { Alert, Button, NumberInput, type NumberInputProps, Select, Textarea, TextInput } from "@mantine/core";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import type { FC } from "react";
@@ -49,11 +50,17 @@ export const ApplicationForm: FC = () => {
     validators: {
       onSubmit: ({ value }) => {
         const fields: Record<string, string> = {};
-        if (Date.parse(value.end + "Z") <= Math.max(Date.now(), Date.parse(value.start + "Z")))
+        if (!value.start) fields.start = t`Start time is required`;
+        if (!value.end) fields.end = t`End time is required`;
+        else if (Date.parse(value.end) <= Math.max(Date.now(), Date.parse(value.start)))
           fields.end = t`End time must be after the start time and in the future.`;
         if (Number(value.upper) <= Number(value.lower))
           fields.upper = t`Maximum altitude must exceed minimum altitude.`;
-        if (value.boundary === "circle" && Number(value.radius) <= 0) fields.radius = t`Radius must be positive.`;
+        if (value.boundary === "circle") {
+          if (!(Math.abs(Number(value.lat)) <= 90)) fields.lat = t`Latitude must be between -90 and 90.`;
+          if (!(Math.abs(Number(value.lon)) <= 180)) fields.lon = t`Longitude must be between -180 and 180.`;
+          if (!(Number(value.radius) > 0)) fields.radius = t`Radius must be positive.`;
+        }
         if (value.boundary === "polygon" && !parsePolygon(value.points))
           fields.points = t`Enter at least four valid points, repeating the first point at the end.`;
         return { fields };
@@ -63,8 +70,8 @@ export const ApplicationForm: FC = () => {
       submit.mutate(
         {
           body: {
-            start: new Date(value.start + "Z").toISOString(),
-            end: new Date(value.end + "Z").toISOString(),
+            start: new Date(value.start).toISOString(),
+            end: new Date(value.end).toISOString(),
             kind: value.kind,
             label: value.label.trim(),
             lower_ft: Number(value.lower),
@@ -90,15 +97,31 @@ export const ApplicationForm: FC = () => {
     },
   });
 
-  const input = (name: keyof typeof defaultValues, props: TextInputProps) => (
+  const dateTime = (name: "start" | "end", label: string) => (
     <form.Field name={name}>
       {(field) => (
-        <TextInput
+        <DateTimeInput
+          required
+          label={label}
+          value={field.state.value ? new Date(field.state.value) : null}
+          onBlur={field.handleBlur}
+          onChange={(value) => field.handleChange(value ?? "")}
+          timePickerProps={{ hoursInputLabel: t`Hours`, minutesInputLabel: t`Minutes` }}
+          submitButtonProps={{ "aria-label": t`Confirm date and time` }}
+          error={field.state.meta.errors[0]}
+        />
+      )}
+    </form.Field>
+  );
+
+  const numberInput = (name: "lower" | "upper" | "lat" | "lon" | "radius", props: NumberInputProps) => (
+    <form.Field name={name}>
+      {(field) => (
+        <NumberInput
           {...props}
           required
-          name={name}
           value={field.state.value}
-          onChange={(event) => field.handleChange(event.currentTarget.value)}
+          onChange={(value) => field.handleChange(String(value))}
           error={field.state.meta.errors[0]}
         />
       )}
@@ -115,14 +138,15 @@ export const ApplicationForm: FC = () => {
     >
       <fieldset disabled={submit.isPending} className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          {input("start", { type: "datetime-local", label: t`Start (UTC)` })}
-          {input("end", { type: "datetime-local", label: t`End (UTC)` })}
+          {dateTime("start", t`Start at`)}
+          {dateTime("end", t`End at`)}
           <form.Field name="kind">
             {(field) => (
-              <NativeSelect
+              <Select
+                allowDeselect={false}
                 label={t`Limited airspace type`}
                 value={field.state.value}
-                onChange={(event) => field.handleChange(event.currentTarget.value as typeof field.state.value)}
+                onChange={(value) => value && field.handleChange(value)}
                 data={[
                   { value: "restricted", label: t`Restricted` },
                   { value: "danger", label: t`Danger` },
@@ -131,17 +155,28 @@ export const ApplicationForm: FC = () => {
               />
             )}
           </form.Field>
-          {input("label", { pattern: String.raw`.*\S.*`, label: t`Label` })}
-          {input("lower", { type: "number", min: 0, label: t`Minimum altitude (ft)` })}
-          {input("upper", { type: "number", min: 1, label: t`Maximum altitude (ft)` })}
+          <form.Field name="label">
+            {(field) => (
+              <TextInput
+                required
+                pattern={String.raw`.*\S.*`}
+                label={t`Label`}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.currentTarget.value)}
+              />
+            )}
+          </form.Field>
+          {numberInput("lower", { allowDecimal: false, min: 0, label: t`Minimum altitude (ft)` })}
+          {numberInput("upper", { allowDecimal: false, min: 1, label: t`Maximum altitude (ft)` })}
         </div>
         <form.Field name="boundary">
           {(field) => (
             <>
-              <NativeSelect
+              <Select
+                allowDeselect={false}
                 label={t`Boundary`}
                 value={field.state.value}
-                onChange={(event) => field.handleChange(event.currentTarget.value)}
+                onChange={(value) => value && field.handleChange(value)}
                 data={[
                   { value: "circle", label: t`Circle` },
                   { value: "polygon", label: t`Polygon` },
@@ -152,6 +187,7 @@ export const ApplicationForm: FC = () => {
                   {(points) => (
                     <Textarea
                       required
+                      autosize
                       minRows={4}
                       label={t`WGS-84 coordinates`}
                       description={t`Enter decimal latitude, longitude on each line. Repeat the first point to close the polygon.`}
@@ -164,21 +200,19 @@ export const ApplicationForm: FC = () => {
                 </form.Field>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {input("lat", {
-                    type: "number",
-                    step: "any",
+                  {numberInput("lat", {
+                    clampBehavior: "none",
                     min: -90,
                     max: 90,
                     label: t`Center latitude (WGS-84 °)`,
                   })}
-                  {input("lon", {
-                    type: "number",
-                    step: "any",
+                  {numberInput("lon", {
+                    clampBehavior: "none",
                     min: -180,
                     max: 180,
                     label: t`Center longitude (WGS-84 °)`,
                   })}
-                  {input("radius", { type: "number", step: "any", min: 0, label: t`Radius (NM)` })}
+                  {numberInput("radius", { allowNegative: false, label: t`Radius (NM)` })}
                 </div>
               )}
             </>
