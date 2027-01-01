@@ -1,9 +1,13 @@
 use crate::modules::navdata::model::{AnyFix, Fix};
 use crate::utils::geo::{Latitude, Longitude, NonFiniteCoordinateError};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
 pub struct GeoPoint {
+    #[serde(rename = "lat")]
+    #[schema(value_type = f64)]
     pub latitude: Latitude,
+    #[serde(rename = "lon")]
+    #[schema(value_type = f64)]
     pub longitude: Longitude,
 }
 

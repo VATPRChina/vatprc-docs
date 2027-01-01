@@ -5,6 +5,7 @@ pub mod audit_log;
 pub mod controller;
 pub mod event;
 pub mod flight;
+pub mod limited_airspace;
 pub mod navdata;
 pub mod sector_release;
 pub mod sheet;

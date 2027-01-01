@@ -87,6 +87,7 @@ api_errors!(
         => "training application already accepted",
     ApplicationAlreadyExists => StatusCode::CONFLICT
         => "ATC application already exists",
+    LimitedAirspaceAlreadyReviewed => StatusCode::CONFLICT => "Limited airspace application has already been reviewed",
     ApplicationCannotUpdate => StatusCode::CONFLICT
         => "ATC application cannot be updated at current status",
     EventLinkedAtcBooking => StatusCode::CONFLICT

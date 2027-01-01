@@ -19,6 +19,7 @@ use crate::modules::audit_log::service::AuditLogService;
 use crate::modules::controller::service::ControllerService;
 use crate::modules::event::service::{EventPositionLookup, EventService};
 use crate::modules::flight::service::FlightService;
+use crate::modules::limited_airspace::service::LimitedAirspaceService;
 use crate::modules::navdata::service::NavdataService;
 use crate::modules::sector_release::service::SectorReleaseService;
 use crate::modules::sheet::service::SheetService;
@@ -34,6 +35,7 @@ use crate::settings::Settings;
 #[derive(Clone)]
 pub struct Services {
     access_token: AccessTokenService,
+    limited_airspace: LimitedAirspaceService,
     atc_application: AtcApplicationService,
     atc_booking: AtcBookingService,
     atc_position: AtcPositionService,
@@ -152,6 +154,7 @@ impl Services {
             controller,
             user,
             audit_log,
+            limited_airspace: LimitedAirspaceService::new(db.clone()),
             atc_application,
             atc_booking,
             dcl_airports,
@@ -239,6 +242,10 @@ impl Services {
 
     pub fn audit_log(&self) -> &AuditLogService {
         &self.audit_log
+    }
+
+    pub fn limited_airspace(&self) -> &LimitedAirspaceService {
+        &self.limited_airspace
     }
 
     pub fn atc_application(&self) -> &AtcApplicationService {

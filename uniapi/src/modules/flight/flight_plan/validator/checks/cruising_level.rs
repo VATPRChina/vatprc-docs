@@ -7,6 +7,7 @@ use crate::modules::flight::model::ValidatorStatus;
 use crate::modules::flight::model::{ValidationField, ValidationProblem, ValidatorIdentifier};
 use crate::modules::navdata::model::{CruiseAltitudeType, Fix, ResolvedLeg};
 use crate::modules::navdata::service::NavdataService;
+use crate::utils::geo::valid_coordinates;
 
 /// Validate metric or imperial altitude restrictions on a matched preferred route.
 pub struct PreferredRouteCruiseAltitudeValidator;
@@ -133,11 +134,7 @@ fn result<V: Validator>(status: ValidatorStatus, problems: Vec<ValidationProblem
 fn is_westbound(leg: &ResolvedLeg) -> Option<bool> {
     let (from_lat, from_lon) = leg.from.position()?;
     let (to_lat, to_lon) = leg.to.position()?;
-    if !(-90.0..=90.0).contains(&from_lat)
-        || !(-90.0..=90.0).contains(&to_lat)
-        || !(-180.0..=180.0).contains(&from_lon)
-        || !(-180.0..=180.0).contains(&to_lon)
-    {
+    if !valid_coordinates(from_lat, from_lon) || !valid_coordinates(to_lat, to_lon) {
         return None;
     }
     let delta_lon = (to_lon - from_lon).to_radians();

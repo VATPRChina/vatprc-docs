@@ -156,6 +156,12 @@ const getContents = (volunteer: boolean): NavGroupData[] => [
       { icon: TbBook2, label: msg`Standard Operation Procedures`, href: "/airspace/sop" },
       { icon: TbPlane, label: msg`VFR Policy`, href: "/airspace/vfr" },
       { icon: TbBan, label: msg`Restricted Airspaces`, href: "/airspace/restricted" },
+      {
+        icon: TbFilePlus,
+        label: msg`Limited Airspace Applications`,
+        href: "/airspace/areas/limited/requests",
+        requireRole: ["airspace-applicant", "operation-director"],
+      },
       { icon: TbRadar2, label: msg`Radar Coverage`, href: "/airspace/radar-coverage" },
     ],
   },

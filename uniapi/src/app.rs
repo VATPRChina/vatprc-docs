@@ -28,6 +28,7 @@ use crate::modules::event::route::slot_bookings::build_event_slot_booking_routes
 use crate::modules::event::route::slots::build_event_slot_routes;
 use crate::modules::flight::route::compat::build_compat_routes;
 use crate::modules::flight::route::flights::build_flight_routes;
+use crate::modules::limited_airspace::route::build_limited_airspace_routes;
 use crate::modules::navdata::route::build_preferred_route_routes;
 use crate::modules::sector_release::route::{TEST_KEYS_HEADER, build_sector_release_routes};
 use crate::modules::sheet::route::build_sheet_routes;
@@ -60,6 +61,10 @@ pub fn router(services: Services) -> Router {
         .nest("/auth", build_auth_routes())
         .nest("/api", build_audit_log_routes())
         .nest("/api/atc/controllers", build_atc_routes())
+        .nest(
+            "/api/airspace/areas/limited/applications",
+            build_limited_airspace_routes(),
+        )
         .nest("/api/atc/applications", build_atc_application_routes())
         .nest("/api/atc/bookings", build_atc_booking_routes())
         .nest("/api/atc/positions", build_atc_position_routes())

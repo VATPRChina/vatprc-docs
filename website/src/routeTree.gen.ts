@@ -63,6 +63,7 @@ import { Route as ControllersApplicationsNewRouteImport } from './routes/control
 import { Route as ControllersTrainingsIndexRouteImport } from './routes/controllers/trainings/index'
 import { Route as ControllersTrainingsIdRouteImport } from './routes/controllers/trainings/$id'
 import { Route as DocsUtilsImageRouteImport } from './routes/docs/utils/image'
+import { Route as AirspaceAreasLimitedRequestsRouteImport } from './routes/airspace/areas/limited/requests'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -345,6 +346,12 @@ const DocsUtilsImageRoute = DocsUtilsImageRouteImport.update({
   path: '/docs/utils/image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AirspaceAreasLimitedRequestsRoute =
+  AirspaceAreasLimitedRequestsRouteImport.update({
+    id: '/airspace/areas/limited/requests',
+    path: '/airspace/areas/limited/requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -401,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications/': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings/': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -454,6 +462,7 @@ export interface FileRoutesByTo {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -511,6 +520,7 @@ export interface FileRoutesById {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications/': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings/': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -569,6 +579,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications/'
     | '/controllers/trainings/'
+    | '/airspace/areas/limited/requests'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -622,6 +633,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications'
     | '/controllers/trainings'
+    | '/airspace/areas/limited/requests'
   id:
     | '__root__'
     | '/'
@@ -678,6 +690,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications/'
     | '/controllers/trainings/'
+    | '/airspace/areas/limited/requests'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -720,6 +733,7 @@ export interface RootRouteChildren {
   DocPilotStartToFlyRoute: typeof DocPilotStartToFlyRoute
   DocPilotTs3Route: typeof DocPilotTs3Route
   DocsUtilsImageRoute: typeof DocsUtilsImageRoute
+  AirspaceAreasLimitedRequestsRoute: typeof AirspaceAreasLimitedRequestsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1102,6 +1116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsUtilsImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/airspace/areas/limited/requests': {
+      id: '/airspace/areas/limited/requests'
+      path: '/airspace/areas/limited/requests'
+      fullPath: '/airspace/areas/limited/requests'
+      preLoaderRoute: typeof AirspaceAreasLimitedRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1214,6 +1235,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocPilotStartToFlyRoute: DocPilotStartToFlyRoute,
   DocPilotTs3Route: DocPilotTs3Route,
   DocsUtilsImageRoute: DocsUtilsImageRoute,
+  AirspaceAreasLimitedRequestsRoute: AirspaceAreasLimitedRequestsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
