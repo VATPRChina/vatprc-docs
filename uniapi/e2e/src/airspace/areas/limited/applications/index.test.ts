@@ -38,7 +38,15 @@ test("applicants only see their own requests and inherited directors can review"
     (a) => a.request.label === label,
   )!;
   expect(application).toMatchObject({
-    applicant: { id: expect.any(String), cid: expect.any(String) },
+    applicant: {
+      id: expect.any(String),
+      cid: expect.any(String),
+      full_name: "",
+      roles: expect.arrayContaining(["airspace-applicant"]),
+      direct_roles: expect.arrayContaining(["airspace-applicant"]),
+      created_at: expect.any(String),
+      updated_at: expect.any(String),
+    },
     approved: null,
     request: { kind: "restricted", boundary: body.boundary },
   });

@@ -2,6 +2,10 @@
 #[error("coordinate must be finite")]
 pub struct NonFiniteCoordinateError;
 
+pub fn valid_coordinates(latitude: f64, longitude: f64) -> bool {
+    (-90.0..=90.0).contains(&latitude) && (-180.0..=180.0).contains(&longitude)
+}
+
 fn coordinate_eq(left: f64, right: f64) -> bool {
     let left_hundredths = left * 360_000.;
     let right_hundredths = right * 360_000.;
@@ -131,7 +135,16 @@ impl std::fmt::Debug for Longitude {
 
 #[cfg(test)]
 mod tests {
-    use super::{Latitude, Longitude};
+    use super::{Latitude, Longitude, valid_coordinates};
+
+    #[test]
+    fn coordinate_bounds_include_poles_and_date_line() {
+        assert!(valid_coordinates(-90., -180.));
+        assert!(valid_coordinates(90., 180.));
+        assert!(!valid_coordinates(90.01, 0.));
+        assert!(!valid_coordinates(0., -180.01));
+        assert!(!valid_coordinates(f64::NAN, 0.));
+    }
 
     #[test]
     fn construction_rejects_non_finite_values() {

@@ -1825,12 +1825,8 @@ export type components = {
         LegKind: "airway" | "sid" | "star" | "direct";
         /** @enum {string} */
         LevelRestrictionType: "standard-even" | "standard-odd" | "standard" | "flight-level-even" | "flight-level-odd" | "flight-level";
-        LimitedAirspaceApplicantDto: {
-            cid: string;
-            id: string;
-        };
         LimitedAirspaceApplicationDto: {
-            applicant: components["schemas"]["LimitedAirspaceApplicantDto"];
+            applicant: components["schemas"]["UserDto"];
             approved?: boolean | null;
             id: string;
             request: components["schemas"]["LimitedAirspaceRequest"];

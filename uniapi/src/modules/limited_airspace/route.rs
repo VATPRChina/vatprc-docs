@@ -1,7 +1,5 @@
 use super::{
-    dto::{
-        LimitedAirspaceApplicantDto, LimitedAirspaceApplicationDto, LimitedAirspaceReviewRequest,
-    },
+    dto::{LimitedAirspaceApplicationDto, LimitedAirspaceReviewRequest},
     model::LimitedAirspaceRequest,
 };
 use crate::{
@@ -49,20 +47,12 @@ async fn list_limited_airspace(
         .await?;
     applications
         .into_iter()
-        .map(|a| {
-            Ok(LimitedAirspaceApplicationDto {
-                id: Ulid::from(a.id).to_string(),
-                applicant: LimitedAirspaceApplicantDto {
-                    id: Ulid::from(a.applicant_id).to_string(),
-                    cid: users
-                        .get(&a.applicant_id)
-                        .ok_or(ApiError::Internal)?
-                        .cid
-                        .clone(),
-                },
-                request: a.request,
-                approved: a.approved,
-            })
+        .map(|application| {
+            let applicant = users
+                .get(&application.applicant_id)
+                .ok_or(ApiError::Internal)?;
+            LimitedAirspaceApplicationDto::from_entity(application, applicant.clone())
+                .map_err(ApiError::from)
         })
         .collect::<Result<Vec<_>, _>>()
         .map(Json)

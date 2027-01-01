@@ -20,7 +20,20 @@ const request = {
     ],
   },
 };
-const application = { id: "a", applicant: { id: "applicant", cid: "123456" }, request, approved: null };
+const application = {
+  id: "a",
+  applicant: {
+    id: "applicant",
+    cid: "123456",
+    full_name: "",
+    roles: ["airspace-applicant"],
+    direct_roles: ["airspace-applicant"],
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  request,
+  approved: null,
+};
 
 const session = async (page: Page, roles: string[]) => {
   await page.route("**/uniapi/**", (route) => route.fulfill({ status: 404 }));

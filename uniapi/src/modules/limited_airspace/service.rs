@@ -25,7 +25,7 @@ impl LimitedAirspaceService {
         applicant: Uuid,
         request: LimitedAirspaceRequest,
     ) -> Result<(), sqlx::Error> {
-        repository::insert(&self.0, applicant, request).await
+        repository::insert(&self.0, Application::new(applicant, request)).await
     }
 
     pub(super) async fn review(
