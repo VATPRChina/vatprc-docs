@@ -1,14 +1,41 @@
-name: UniAPI Container
+name: Container
 
 on:
   push:
     branches: [main]
-    paths:
-      - "uniapi/**"
-      - ".github/workflows/container-uniapi.yml"
+    paths: ["website/**", "docs/**", "uniapi/**", ".github/workflows/container.yml"]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: v1.3.${{ github.run_number }}
 
 jobs:
-  container:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      website: ${{ steps.filter.outputs.website }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            website:
+              - 'website/**'
+              - 'docs/**'
+              - '.github/workflows/container.yml'
+            backend:
+              - 'uniapi/**'
+              - '.github/workflows/container.yml'
+
+  website-build:
+    name: Website container build
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -17,12 +44,15 @@ jobs:
       image: ${{ steps.meta.outputs.tags }}
 
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
 
-      - name: Docker setup Buildx
+      - &buildx
+        name: Docker setup Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Login to GitHub Container Registry
+      - &login
+        name: Login to GitHub Container Registry
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -33,29 +63,36 @@ jobs:
         uses: docker/metadata-action@v6
         id: meta
         with:
-          images: ghcr.io/vatprchina/vatprc-docs/uniapi
-          tags: |
-            type=raw,value=1.2.${{ github.run_number }}
+          images: ghcr.io/vatprchina/vatprc-docs/website
+          tags: type=raw,value=${{ env.VERSION }}
 
       - name: Publish images
         uses: docker/build-push-action@v7
         with:
-          context: ./uniapi
+          context: .
+          file: website/Dockerfile
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
-          cache-from: type=gha,scope=uniapi
-          cache-to: type=gha,mode=max,scope=uniapi
+          cache-from: type=gha,scope=website
+          cache-to: type=gha,mode=max,scope=website
+          secrets: |
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+          build-args: |
+            VERSION=${{ env.VERSION }}
 
-  deployment:
-    name: UniAPI Deployment
-    needs: container
+  website-deploy:
+    name: Website deploy wait
+    needs: website-build
     runs-on: ubuntu-latest
     permissions:
       id-token: write
-
-    steps:
+    env:
+      EXPECTED_IMAGE: ${{ needs.website-build.outputs.image }}
+      NAMESPACE: vatprc-homepage
+      DEPLOYMENT: vatprc-homepage
+    steps: &wait-for-deployment
       - name: Connect to the VATPRChina tailnet
         uses: tailscale/github-action@v4
         with:
@@ -63,12 +100,11 @@ jobs:
           audience: ${{ secrets.TAILSCALE_AUDIENCE }}
           tags: "ci"
 
-      - name: Wait for UniAPI deployment
+      - name: Wait for deployment
         timeout-minutes: 15
         shell: bash
         env:
           BIRCH_K8S_CA_B64: ${{ secrets.KUBE_BIRCH_CLUSTER_CA }}
-          EXPECTED_UNIAPI_IMAGE: ${{ needs.container.outputs.image }}
         run: |
           set -euo pipefail
           umask 077
@@ -102,11 +138,11 @@ jobs:
               context:
                 cluster: birch
                 user: github-actions
-                namespace: vatprc-uniapi
+                namespace: ${NAMESPACE}
           current-context: birch
           EOF
 
-          expected_image=${EXPECTED_UNIAPI_IMAGE:?missing published UniAPI image}
+          expected_image=${EXPECTED_IMAGE:?missing published image}
           echo "Waiting for $expected_image or newer on Birch"
           next_refresh=$SECONDS
 
@@ -116,8 +152,8 @@ jobs:
               next_refresh=$((SECONDS + 120))
             fi
 
-            if deployment=$(kubectl --kubeconfig "$work/config" --request-timeout=15s get deployment/uniapi -o json) &&
-              deployed_image=$(jq -er --arg repository "${expected_image%:*}:" --arg version "${expected_image##*:}" '
+            if deployment=$(kubectl --kubeconfig "$work/config" --request-timeout=15s get "deployment/$DEPLOYMENT" -o json) &&
+              deployed_image=$(jq -er --arg container "$DEPLOYMENT" --arg repository "${expected_image%:*}:" --arg version "${expected_image##*:}" '
                 def version_parts:
                   select(test("^v?[0-9]+\\.[0-9]+\\.[0-9]+$"))
                   | ltrimstr("v") | split(".") | map(tonumber);
@@ -130,14 +166,60 @@ jobs:
                   .status.availableReplicas == .spec.replicas
                 )
                 | .spec.template.spec.containers[]
-                | select(.name == "uniapi")
+                | select(.name == $container)
                 | .image
                 | select(startswith($repository))
                 | select((ltrimstr($repository) | version_parts) >= ($version | version_parts))
               ' <<< "$deployment"); then
-              echo "UniAPI is available on $deployed_image"
+              echo "$DEPLOYMENT is available on $deployed_image"
               exit 0
             fi
 
             sleep 15
           done
+
+  backend-build:
+    name: Backend container build
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.tags }}
+
+    steps:
+      - *checkout
+      - *buildx
+      - *login
+
+      - name: Docker metadata action
+        uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/vatprchina/vatprc-docs/uniapi
+          tags: type=raw,value=${{ env.VERSION }}
+
+      - name: Publish images
+        uses: docker/build-push-action@v7
+        with:
+          context: ./uniapi
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          cache-from: type=gha,scope=uniapi
+          cache-to: type=gha,mode=max,scope=uniapi
+
+  backend-deploy:
+    name: Backend deploy wait
+    needs: backend-build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    env:
+      EXPECTED_IMAGE: ${{ needs.backend-build.outputs.image }}
+      NAMESPACE: vatprc-uniapi
+      DEPLOYMENT: uniapi
+    steps: *wait-for-deployment
