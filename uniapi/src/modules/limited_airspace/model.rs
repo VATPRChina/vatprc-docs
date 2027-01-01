@@ -1,9 +1,11 @@
+use crate::modules::navdata::model::GeoPoint;
 use chrono::{DateTime, Utc};
 use geo::{Area, LineString, Polygon};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-#[derive(Serialize, Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema, sqlx::Type)]
+#[sqlx(type_name = "text", rename_all = "kebab-case")]
 #[serde(rename_all = "kebab-case")]
 pub enum LimitedAirspaceType {
     Restricted,
@@ -14,13 +16,8 @@ pub enum LimitedAirspaceType {
 #[derive(Serialize, Deserialize, ToSchema)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum LimitedAirspaceBoundary {
-    Circle {
-        center: LimitedAirspacePoint,
-        radius_nm: f64,
-    },
-    Polygon {
-        points: Vec<LimitedAirspacePoint>,
-    },
+    Circle { center: GeoPoint, radius_nm: f64 },
+    Polygon { points: Vec<GeoPoint> },
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
@@ -35,16 +32,15 @@ pub struct LimitedAirspaceRequest {
     pub boundary: LimitedAirspaceBoundary,
 }
 
-#[derive(Serialize, Deserialize, ToSchema, PartialEq)]
-pub struct LimitedAirspacePoint {
-    pub lat: f64,
-    pub lon: f64,
+fn valid_point(point: &GeoPoint) -> bool {
+    (-90.0..=90.0).contains(&*point.latitude) && (-180.0..=180.0).contains(&*point.longitude)
 }
 
-impl LimitedAirspacePoint {
-    fn valid(&self) -> bool {
-        (-90.0..=90.0).contains(&self.lat) && (-180.0..=180.0).contains(&self.lon)
-    }
+pub struct Application {
+    pub id: uuid::Uuid,
+    pub applicant_id: uuid::Uuid,
+    pub request: LimitedAirspaceRequest,
+    pub approved: Option<bool>,
 }
 
 impl LimitedAirspaceRequest {
@@ -60,18 +56,15 @@ impl LimitedAirspaceRequest {
         }
         let valid = match &self.boundary {
             LimitedAirspaceBoundary::Circle { center, radius_nm } => {
-                center.valid() && *radius_nm > 0.0 && radius_nm.is_finite()
+                valid_point(center) && *radius_nm > 0.0 && radius_nm.is_finite()
             }
             LimitedAirspaceBoundary::Polygon { points } => {
+                let ring =
+                    LineString::from_iter(points.iter().map(|p| (*p.longitude, *p.latitude)));
                 points.len() >= 4
-                    && points.first() == points.last()
-                    && points.iter().all(LimitedAirspacePoint::valid)
-                    && Polygon::new(
-                        LineString::from_iter(points.iter().map(|p| (p.lon, p.lat))),
-                        vec![],
-                    )
-                    .unsigned_area()
-                        > 0.0
+                    && ring.is_closed()
+                    && points.iter().all(valid_point)
+                    && Polygon::new(ring, vec![]).unsigned_area() > 0.0
             }
         };
         if !valid {

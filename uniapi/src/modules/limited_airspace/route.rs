@@ -1,5 +1,7 @@
 use super::{
-    dto::{LimitedAirspaceApplicationDto, LimitedAirspaceReviewRequest},
+    dto::{
+        LimitedAirspaceApplicantDto, LimitedAirspaceApplicationDto, LimitedAirspaceReviewRequest,
+    },
     model::LimitedAirspaceRequest,
 };
 use crate::{
@@ -32,7 +34,7 @@ pub fn build_limited_airspace_routes() -> Router<Services> {
         .route("/{id}/review", put(review_limited_airspace))
 }
 
-#[utoipa::path(get,path="api/limited-airspace/applications",tag="Limited Airspace",security(("oauth2"=[])),responses((status=200,body=Vec<LimitedAirspaceApplicationDto>)))]
+#[utoipa::path(get,path="api/airspace/areas/limited/applications",tag="Limited Airspace",security(("oauth2"=[])),responses((status=200,body=Vec<LimitedAirspaceApplicationDto>)))]
 async fn list_limited_airspace(
     State(services): State<Services>,
     user: CurrentUser,
@@ -50,12 +52,15 @@ async fn list_limited_airspace(
         .map(|a| {
             Ok(LimitedAirspaceApplicationDto {
                 id: Ulid::from(a.id).to_string(),
-                applicant_cid: users
-                    .get(&a.applicant_id)
-                    .ok_or(ApiError::Internal)?
-                    .cid
-                    .clone(),
-                request: a.request.0,
+                applicant: LimitedAirspaceApplicantDto {
+                    id: Ulid::from(a.applicant_id).to_string(),
+                    cid: users
+                        .get(&a.applicant_id)
+                        .ok_or(ApiError::Internal)?
+                        .cid
+                        .clone(),
+                },
+                request: a.request,
                 approved: a.approved,
             })
         })
@@ -63,7 +68,7 @@ async fn list_limited_airspace(
         .map(Json)
 }
 
-#[utoipa::path(post,path="api/limited-airspace/applications",tag="Limited Airspace",security(("oauth2"=[])),request_body=LimitedAirspaceRequest,responses((status=204)))]
+#[utoipa::path(post,path="api/airspace/areas/limited/applications",tag="Limited Airspace",security(("oauth2"=[])),request_body=LimitedAirspaceRequest,responses((status=204)))]
 async fn submit_limited_airspace(
     State(services): State<Services>,
     user: CurrentUser,
@@ -83,7 +88,7 @@ async fn submit_limited_airspace(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[utoipa::path(put,path="api/limited-airspace/applications/{id}/review",tag="Limited Airspace",security(("oauth2"=[])),params(("id"=String,Path)),request_body=LimitedAirspaceReviewRequest,responses((status=204)))]
+#[utoipa::path(put,path="api/airspace/areas/limited/applications/{id}/review",tag="Limited Airspace",security(("oauth2"=[])),params(("id"=String,Path)),request_body=LimitedAirspaceReviewRequest,responses((status=204),(status=404,description="Application not found"),(status=409,description="Application already reviewed")))]
 async fn review_limited_airspace(
     State(services): State<Services>,
     user: CurrentUser,
@@ -91,16 +96,18 @@ async fn review_limited_airspace(
     Json(request): Json<LimitedAirspaceReviewRequest>,
 ) -> Result<StatusCode, ApiError> {
     user.require_role(UserRole::OperationDirector)?;
-    if !services
+    let application_id = id.parse::<Ulid>()?;
+    match services
         .limited_airspace()
         .review(
-            id.parse::<Ulid>()?.into(),
+            application_id.into(),
             user.user_id.ok_or(ApiError::Unauthorized)?,
             request.approved,
         )
         .await?
     {
-        return Err(ApiError::LimitedAirspaceReviewConflict);
+        Some(true) => Ok(StatusCode::NO_CONTENT),
+        Some(false) => Err(ApiError::LimitedAirspaceAlreadyReviewed),
+        None => Err(ApiError::not_found("limited airspace application", id)),
     }
-    Ok(StatusCode::NO_CONTENT)
 }

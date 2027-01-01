@@ -38,7 +38,8 @@ impl std::fmt::Debug for Coordinate {
 }
 
 /// Finite decimal degrees, compared after rounding to the nearest 0.01 arcsecond.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "f64")]
 pub struct Latitude(f64);
 
 impl Latitude {
@@ -83,7 +84,8 @@ impl std::fmt::Debug for Latitude {
 }
 
 /// Finite decimal degrees, compared after rounding to the nearest 0.01 arcsecond.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "f64")]
 pub struct Longitude(f64);
 
 impl Longitude {

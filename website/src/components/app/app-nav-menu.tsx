@@ -159,7 +159,7 @@ const getContents = (volunteer: boolean): NavGroupData[] => [
       {
         icon: TbFilePlus,
         label: msg`Limited Airspace Applications`,
-        href: "/limited-airspace/applications",
+        href: "/airspace/areas/limited/requests",
         requireRole: ["airspace-applicant", "operation-director"],
       },
       { icon: TbRadar2, label: msg`Radar Coverage`, href: "/airspace/radar-coverage" },

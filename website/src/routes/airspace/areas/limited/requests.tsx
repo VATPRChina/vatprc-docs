@@ -8,8 +8,8 @@ import type { FC } from "react";
 
 const Applications: FC<{ reviewer: boolean }> = ({ reviewer }) => {
   const { t } = useLingui();
-  const list = $api.useQuery("get", "/api/limited-airspace/applications", {}, { retry: false, gcTime: 0 });
-  const review = $api.useMutation("put", "/api/limited-airspace/applications/{id}/review", {
+  const list = $api.useQuery("get", "/api/airspace/areas/limited/applications", {}, { retry: false, gcTime: 0 });
+  const review = $api.useMutation("put", "/api/airspace/areas/limited/applications/{id}/review", {
     onSettled: () => void list.refetch(),
   });
   const types = { restricted: t`Restricted`, danger: t`Danger`, prohibited: t`Prohibited` };
@@ -38,7 +38,7 @@ const Applications: FC<{ reviewer: boolean }> = ({ reviewer }) => {
           <Trans>No applications yet</Trans>
         </p>
       )}
-      {list.data.map(({ id, approved, applicant_cid, request }) => {
+      {list.data.map(({ id, approved, applicant, request }) => {
         const { boundary, kind, start, end, label, lower_ft, upper_ft, remarks } = request;
         const decide = (approved: boolean) => review.mutate({ params: { path: { id } }, body: { approved } });
         return (
@@ -60,7 +60,7 @@ const Applications: FC<{ reviewer: boolean }> = ({ reviewer }) => {
               )}
             </div>
             <p>
-              {types[kind]} · {lower_ft}–{upper_ft} ft · CID {applicant_cid}
+              {types[kind]} · {lower_ft}–{upper_ft} ft · CID {applicant.cid}
             </p>
             <p>
               {start.slice(0, 16).replace("T", " ")} – {end.slice(0, 16).replace("T", " ")} UTC
@@ -120,7 +120,7 @@ const RouteComponent: FC = () => {
   );
 };
 
-export const Route = createFileRoute("/limited-airspace/applications")({
+export const Route = createFileRoute("/airspace/areas/limited/requests")({
   component: RouteComponent,
   head: (ctx) => ({ meta: [{ title: ctx.match.context.i18n._(msg`Limited Airspace Applications`) }] }),
 });

@@ -62,7 +62,7 @@ pub fn router(services: Services) -> Router {
         .nest("/api", build_audit_log_routes())
         .nest("/api/atc/controllers", build_atc_routes())
         .nest(
-            "/api/limited-airspace/applications",
+            "/api/airspace/areas/limited/applications",
             build_limited_airspace_routes(),
         )
         .nest("/api/atc/applications", build_atc_application_routes())

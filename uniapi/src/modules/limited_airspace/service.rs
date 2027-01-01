@@ -1,4 +1,7 @@
-use super::{model::LimitedAirspaceRequest, repository};
+use super::{
+    model::{Application, LimitedAirspaceRequest},
+    repository,
+};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -13,7 +16,7 @@ impl LimitedAirspaceService {
     pub(super) async fn list(
         &self,
         applicant: Option<Uuid>,
-    ) -> Result<Vec<repository::Application>, sqlx::Error> {
+    ) -> Result<Vec<Application>, sqlx::Error> {
         repository::list(&self.0, applicant).await
     }
 
@@ -30,7 +33,7 @@ impl LimitedAirspaceService {
         id: Uuid,
         reviewer: Uuid,
         approved: bool,
-    ) -> Result<bool, sqlx::Error> {
+    ) -> Result<Option<bool>, sqlx::Error> {
         repository::review(&self.0, id, reviewer, approved).await
     }
 }

@@ -1,9 +1,9 @@
 import { expect, test as baseTest } from "vitest";
-import { getClient } from "../../../lib/backend.js";
-import type { components } from "../../../lib/api/schema.js";
+import { getClient } from "../../../../../lib/backend.js";
+import type { components } from "../../../../../lib/api/schema.js";
 
-const path = "/api/limited-airspace/applications";
-const review = "/api/limited-airspace/applications/{id}/review";
+const path = "/api/airspace/areas/limited/applications";
+const review = "/api/airspace/areas/limited/applications/{id}/review";
 type Request = components["schemas"]["LimitedAirspaceRequest"];
 const center = { lat: 21, lon: 115 };
 const body: Request = {
@@ -38,6 +38,7 @@ test("applicants only see their own requests and inherited directors can review"
     (a) => a.request.label === label,
   )!;
   expect(application).toMatchObject({
+    applicant: { id: expect.any(String), cid: expect.any(String) },
     approved: null,
     request: { kind: "restricted", boundary: body.boundary },
   });
@@ -48,6 +49,11 @@ test("applicants only see their own requests and inherited directors can review"
   const decision = { params, body: { approved: true } };
   expect((await applicant.PUT(review, decision)).response.status).toBe(403);
   expect((await assistant.PUT(review, decision)).response.status).toBe(403);
+  const missing = await operations.PUT(review, {
+    params: { path: { id: "00000000000000000000000000" } },
+    body: decision.body,
+  });
+  expect(missing.response.status).toBe(404);
   expect((await division.PUT(review, decision)).response.status).toBe(204);
   expect(
     (await operations.PUT(review, { params, body: { approved: false } }))

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "playwright/test";
 
-const path = "/en/limited-airspace/applications";
-const endpoint = "**/uniapi/api/limited-airspace/applications";
+const path = "/en/airspace/areas/limited/requests";
+const endpoint = "**/uniapi/api/airspace/areas/limited/applications";
 const request = {
   label: "Practice area",
   kind: "danger",
@@ -20,7 +20,7 @@ const request = {
     ],
   },
 };
-const application = { id: "a", applicant_cid: "123456", request, approved: null };
+const application = { id: "a", applicant: { id: "applicant", cid: "123456" }, request, approved: null };
 
 const session = async (page: Page, roles: string[]) => {
   await page.route("**/uniapi/**", (route) => route.fulfill({ status: 404 }));
@@ -45,6 +45,7 @@ test("applicant navigates to the form and closes a polygon before submission", a
   await expect(page.getByRole("button", { name: "Test User" })).toBeVisible();
   await page.getByRole("button", { name: "Airspace", exact: true }).hover();
   await page.getByText("Limited Airspace Applications", { exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(path + "$"));
   await expect(page.getByText("No applications yet")).toBeVisible();
   await page.getByLabel("Start (UTC)").fill("2099-10-31T10:00");
   await page.getByLabel("End (UTC)").fill("2099-10-31T12:59");
@@ -63,6 +64,45 @@ test("applicant navigates to the form and closes a polygon before submission", a
   await expect(page.getByText("My applications")).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reject" })).toHaveCount(0);
+});
+
+test("applicant corrects circle, time, and altitude errors before submission", async ({ page }) => {
+  await session(page, ["airspace-applicant"]);
+  let submissions = 0;
+  await page.route(endpoint, (route) => {
+    if (route.request().method() === "POST") {
+      submissions++;
+      expect(route.request().postDataJSON()).toEqual({
+        ...request,
+        kind: "restricted",
+        boundary: { kind: "circle", center: { lat: 21.5, lon: 115 }, radius_nm: 10.8 },
+      });
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto(path);
+  await page.getByLabel("Start (UTC)").fill("2099-10-31T10:00");
+  await page.getByLabel("End (UTC)").fill("2099-10-31T09:00");
+  await page.getByLabel("Label").fill(request.label);
+  await page.getByLabel("Minimum altitude").fill("10000");
+  await page.getByLabel("Maximum altitude").fill("10000");
+  await page.getByLabel("Center latitude").fill("21.5");
+  await page.getByLabel("Center longitude").fill("115");
+  await page.getByLabel("Radius (NM)").fill("0");
+  const submit = page.getByRole("button", { name: "Submit application" });
+  await submit.click();
+  await expect(page.getByText(/End time must be after/)).toBeVisible();
+  await expect(page.getByText(/Maximum altitude must exceed/)).toBeVisible();
+  await expect(page.getByText("Radius must be positive.")).toBeVisible();
+  expect(submissions).toBe(0);
+  await page.getByLabel("End (UTC)").fill("2099-10-31T12:59");
+  await page.getByLabel("Minimum altitude").fill("0");
+  await page.getByLabel("Radius (NM)").fill("10.8");
+  await submit.click();
+  await expect(page.getByText("Application submitted")).toBeVisible();
+  await expect(page.getByLabel("Center latitude")).toHaveValue("");
+  expect(submissions).toBe(1);
 });
 
 test("director approves a request", async ({ page }) => {

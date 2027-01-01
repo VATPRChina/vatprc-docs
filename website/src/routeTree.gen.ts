@@ -28,7 +28,6 @@ import { Route as EventsHistoryRouteImport } from './routes/events/history'
 import { Route as FlightsIndexRouteImport } from './routes/flights/index'
 import { Route as FlightsCallsignRouteImport } from './routes/flights/$callsign'
 import { Route as FlightsTemporaryRouteImport } from './routes/flights/temporary'
-import { Route as LimitedAirspaceApplicationsRouteImport } from './routes/limited-airspace/applications'
 import { Route as NavdataPreferredRoutesRouteImport } from './routes/navdata/preferred-routes'
 import { Route as SheetsIdRouteImport } from './routes/sheets/$id'
 import { Route as UsersIndexRouteImport } from './routes/users/index'
@@ -64,6 +63,7 @@ import { Route as ControllersApplicationsNewRouteImport } from './routes/control
 import { Route as ControllersTrainingsIndexRouteImport } from './routes/controllers/trainings/index'
 import { Route as ControllersTrainingsIdRouteImport } from './routes/controllers/trainings/$id'
 import { Route as DocsUtilsImageRouteImport } from './routes/docs/utils/image'
+import { Route as AirspaceAreasLimitedRequestsRouteImport } from './routes/airspace/areas/limited/requests'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -161,12 +161,6 @@ const FlightsTemporaryRoute = FlightsTemporaryRouteImport.update({
   path: '/temporary',
   getParentRoute: () => FlightsRoute,
 } as any)
-const LimitedAirspaceApplicationsRoute =
-  LimitedAirspaceApplicationsRouteImport.update({
-    id: '/limited-airspace/applications',
-    path: '/limited-airspace/applications',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const NavdataPreferredRoutesRoute = NavdataPreferredRoutesRouteImport.update({
   id: '/navdata/preferred-routes',
   path: '/navdata/preferred-routes',
@@ -352,6 +346,12 @@ const DocsUtilsImageRoute = DocsUtilsImageRouteImport.update({
   path: '/docs/utils/image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AirspaceAreasLimitedRequestsRoute =
+  AirspaceAreasLimitedRequestsRouteImport.update({
+    id: '/airspace/areas/limited/requests',
+    path: '/airspace/areas/limited/requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -370,7 +370,6 @@ export interface FileRoutesByFullPath {
   '/events/history': typeof EventsHistoryRoute
   '/flights/$callsign': typeof FlightsCallsignRoute
   '/flights/temporary': typeof FlightsTemporaryRoute
-  '/limited-airspace/applications': typeof LimitedAirspaceApplicationsRoute
   '/navdata/preferred-routes': typeof NavdataPreferredRoutesRoute
   '/sheets/$id': typeof SheetsIdRoute
   '/users/audit': typeof UsersAuditRoute
@@ -409,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications/': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings/': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -424,7 +424,6 @@ export interface FileRoutesByTo {
   '/events/history': typeof EventsHistoryRoute
   '/flights/$callsign': typeof FlightsCallsignRoute
   '/flights/temporary': typeof FlightsTemporaryRoute
-  '/limited-airspace/applications': typeof LimitedAirspaceApplicationsRoute
   '/navdata/preferred-routes': typeof NavdataPreferredRoutesRoute
   '/sheets/$id': typeof SheetsIdRoute
   '/users/audit': typeof UsersAuditRoute
@@ -463,6 +462,7 @@ export interface FileRoutesByTo {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -482,7 +482,6 @@ export interface FileRoutesById {
   '/events/history': typeof EventsHistoryRoute
   '/flights/$callsign': typeof FlightsCallsignRoute
   '/flights/temporary': typeof FlightsTemporaryRoute
-  '/limited-airspace/applications': typeof LimitedAirspaceApplicationsRoute
   '/navdata/preferred-routes': typeof NavdataPreferredRoutesRoute
   '/sheets/$id': typeof SheetsIdRoute
   '/users/audit': typeof UsersAuditRoute
@@ -521,6 +520,7 @@ export interface FileRoutesById {
   '/docs/utils/image': typeof DocsUtilsImageRoute
   '/controllers/applications/': typeof ControllersApplicationsIndexRoute
   '/controllers/trainings/': typeof ControllersTrainingsIndexRoute
+  '/airspace/areas/limited/requests': typeof AirspaceAreasLimitedRequestsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -541,7 +541,6 @@ export interface FileRouteTypes {
     | '/events/history'
     | '/flights/$callsign'
     | '/flights/temporary'
-    | '/limited-airspace/applications'
     | '/navdata/preferred-routes'
     | '/sheets/$id'
     | '/users/audit'
@@ -580,6 +579,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications/'
     | '/controllers/trainings/'
+    | '/airspace/areas/limited/requests'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -595,7 +595,6 @@ export interface FileRouteTypes {
     | '/events/history'
     | '/flights/$callsign'
     | '/flights/temporary'
-    | '/limited-airspace/applications'
     | '/navdata/preferred-routes'
     | '/sheets/$id'
     | '/users/audit'
@@ -634,6 +633,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications'
     | '/controllers/trainings'
+    | '/airspace/areas/limited/requests'
   id:
     | '__root__'
     | '/'
@@ -652,7 +652,6 @@ export interface FileRouteTypes {
     | '/events/history'
     | '/flights/$callsign'
     | '/flights/temporary'
-    | '/limited-airspace/applications'
     | '/navdata/preferred-routes'
     | '/sheets/$id'
     | '/users/audit'
@@ -691,6 +690,7 @@ export interface FileRouteTypes {
     | '/docs/utils/image'
     | '/controllers/applications/'
     | '/controllers/trainings/'
+    | '/airspace/areas/limited/requests'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -705,7 +705,6 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   ControllerSectorReleasesRoute: typeof ControllerSectorReleasesRoute
   DocsSplatRoute: typeof DocsSplatRoute
-  LimitedAirspaceApplicationsRoute: typeof LimitedAirspaceApplicationsRoute
   NavdataPreferredRoutesRoute: typeof NavdataPreferredRoutesRoute
   UsersAuditRoute: typeof UsersAuditRoute
   UsersMeRoute: typeof UsersMeRoute
@@ -734,6 +733,7 @@ export interface RootRouteChildren {
   DocPilotStartToFlyRoute: typeof DocPilotStartToFlyRoute
   DocPilotTs3Route: typeof DocPilotTs3Route
   DocsUtilsImageRoute: typeof DocsUtilsImageRoute
+  AirspaceAreasLimitedRequestsRoute: typeof AirspaceAreasLimitedRequestsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -870,13 +870,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/flights/temporary'
       preLoaderRoute: typeof FlightsTemporaryRouteImport
       parentRoute: typeof FlightsRoute
-    }
-    '/limited-airspace/applications': {
-      id: '/limited-airspace/applications'
-      path: '/limited-airspace/applications'
-      fullPath: '/limited-airspace/applications'
-      preLoaderRoute: typeof LimitedAirspaceApplicationsRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/navdata/preferred-routes': {
       id: '/navdata/preferred-routes'
@@ -1123,6 +1116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsUtilsImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/airspace/areas/limited/requests': {
+      id: '/airspace/areas/limited/requests'
+      path: '/airspace/areas/limited/requests'
+      fullPath: '/airspace/areas/limited/requests'
+      preLoaderRoute: typeof AirspaceAreasLimitedRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1205,7 +1205,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   ControllerSectorReleasesRoute: ControllerSectorReleasesRoute,
   DocsSplatRoute: DocsSplatRoute,
-  LimitedAirspaceApplicationsRoute: LimitedAirspaceApplicationsRoute,
   NavdataPreferredRoutesRoute: NavdataPreferredRoutesRoute,
   UsersAuditRoute: UsersAuditRoute,
   UsersMeRoute: UsersMeRoute,
@@ -1236,6 +1235,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocPilotStartToFlyRoute: DocPilotStartToFlyRoute,
   DocPilotTs3Route: DocPilotTs3Route,
   DocsUtilsImageRoute: DocsUtilsImageRoute,
+  AirspaceAreasLimitedRequestsRoute: AirspaceAreasLimitedRequestsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

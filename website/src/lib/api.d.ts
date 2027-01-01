@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+  "/api/airspace/areas/limited/applications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["list_limited_airspace"];
+    put?: never;
+    post: operations["submit_limited_airspace"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/airspace/areas/limited/applications/{id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["review_limited_airspace"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/atc/applications": {
     parameters: {
       query?: never;
@@ -921,38 +953,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/limited-airspace/applications": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations["list_limited_airspace"];
-    put?: never;
-    post: operations["submit_limited_airspace"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/api/limited-airspace/applications/{id}/review": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put: operations["review_limited_airspace"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/navdata/preferred-routes": {
     parameters: {
       query?: never;
@@ -1762,6 +1762,12 @@ export interface components {
     FlightValidationDto: {
       validators: components["schemas"]["ValidatorExecutionDto"][];
     };
+    GeoPoint: {
+      /** Format: double */
+      lat: number;
+      /** Format: double */
+      lon: number;
+    };
     HealthResponse: {
       database: string;
       status: string;
@@ -1778,15 +1784,19 @@ export interface components {
     /** @enum {string} */
     LevelRestrictionType:
       "standard-even" | "standard-odd" | "standard" | "flight-level-even" | "flight-level-odd" | "flight-level";
+    LimitedAirspaceApplicantDto: {
+      cid: string;
+      id: string;
+    };
     LimitedAirspaceApplicationDto: {
-      applicant_cid: string;
+      applicant: components["schemas"]["LimitedAirspaceApplicantDto"];
       approved?: boolean | null;
       id: string;
       request: components["schemas"]["LimitedAirspaceRequest"];
     };
     LimitedAirspaceBoundary:
       | {
-          center: components["schemas"]["LimitedAirspacePoint"];
+          center: components["schemas"]["GeoPoint"];
           /** @enum {string} */
           kind: "circle";
           /** Format: double */
@@ -1795,14 +1805,8 @@ export interface components {
       | {
           /** @enum {string} */
           kind: "polygon";
-          points: components["schemas"]["LimitedAirspacePoint"][];
+          points: components["schemas"]["GeoPoint"][];
         };
-    LimitedAirspacePoint: {
-      /** Format: double */
-      lat: number;
-      /** Format: double */
-      lon: number;
-    };
     LimitedAirspaceRequest: {
       boundary: components["schemas"]["LimitedAirspaceBoundary"];
       /** Format: date-time */
@@ -2323,6 +2327,86 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  list_limited_airspace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LimitedAirspaceApplicationDto"][];
+        };
+      };
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  submit_limited_airspace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LimitedAirspaceRequest"];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      500: components["responses"]["InternalServerError"];
+    };
+  };
+  review_limited_airspace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LimitedAirspaceReviewRequest"];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Application not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Application already reviewed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      500: components["responses"]["InternalServerError"];
+    };
+  };
   list_applications: {
     parameters: {
       query?: never;
@@ -4301,72 +4385,6 @@ export interface operations {
       };
       /** @description API client or software engineer role required */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      500: components["responses"]["InternalServerError"];
-    };
-  };
-  list_limited_airspace: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["LimitedAirspaceApplicationDto"][];
-        };
-      };
-      500: components["responses"]["InternalServerError"];
-    };
-  };
-  submit_limited_airspace: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LimitedAirspaceRequest"];
-      };
-    };
-    responses: {
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      500: components["responses"]["InternalServerError"];
-    };
-  };
-  review_limited_airspace: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LimitedAirspaceReviewRequest"];
-      };
-    };
-    responses: {
-      204: {
         headers: {
           [name: string]: unknown;
         };

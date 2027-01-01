@@ -1,4 +1,4 @@
-import { parsePolygon } from "./limited-airspace";
+import { parsePolygon } from "./application-form";
 import { expect, test } from "vitest";
 
 test("validates coordinate pairs and closure", () => {
