@@ -37,9 +37,20 @@ const application = {
 
 const session = async (page: Page, roles: string[]) => {
   await page.route("**/uniapi/**", (route) => route.fulfill({ status: 404 }));
+  await page.route("**/uniapi/api/compat/vplaaf/areas.json", (route) => route.fulfill({ json: { areas: [] } }));
   await page.route("**/uniapi/api/session", (route) =>
     route.fulfill({ json: { user: { id: "test", full_name: "Test User", roles } } }),
   );
+};
+
+const pickTime = async (page: Page, label: string, hour: string, minute: string) => {
+  await page.getByLabel(label).click();
+  const picker = page.getByRole("dialog", { name: label });
+  await picker.getByLabel("31 October 2099", { exact: true }).click();
+  await picker.getByLabel("Hours", { exact: true }).click();
+  await page.getByText(`${hour}:00`, { exact: true }).click();
+  await picker.getByLabel("Minutes", { exact: true }).fill(minute);
+  await picker.getByRole("button", { name: "Confirm date and time" }).click();
 };
 
 test("applicant navigates to the form and closes a polygon before submission", async ({ page }) => {
@@ -57,16 +68,23 @@ test("applicant navigates to the form and closes a polygon before submission", a
   await page.goto("/en/events");
   await expect(page.getByRole("button", { name: "Test User" })).toBeVisible();
   await page.getByRole("button", { name: "Airspace", exact: true }).hover();
-  await page.getByText("Limited Airspace Applications", { exact: true }).click();
+  await expect(page.getByText("Limited Airspace Applications", { exact: true })).toHaveCount(0);
+  await page.getByText("Restricted Airspaces", { exact: true }).click();
+  await expect(page).toHaveURL("/en/airspace/areas/limited");
+  await page.getByRole("link", { name: "Limited Airspace Applications" }).click();
   await expect(page).toHaveURL(new RegExp(path + "$"));
   await expect(page.getByText("No applications yet")).toBeVisible();
-  await page.getByLabel("Start (UTC)").fill("2099-10-31T10:00");
-  await page.getByLabel("End (UTC)").fill("2099-10-31T12:59");
-  await page.getByLabel("Limited airspace type").selectOption("danger");
+  await expect(page.getByLabel("Start at")).toBeVisible();
+  await page.clock.setFixedTime(new Date("2099-10-15T12:00:00Z"));
+  await pickTime(page, "Start at", "10", "00");
+  await pickTime(page, "End at", "12", "59");
+  await page.getByRole("combobox", { name: "Limited airspace type" }).click();
+  await page.getByRole("option", { name: "Danger" }).click();
   await page.getByLabel("Label").fill(request.label);
   await page.getByLabel("Minimum altitude").fill("0");
   await page.getByLabel("Maximum altitude").fill("10000");
-  await page.getByLabel("Boundary").selectOption("polygon");
+  await page.getByRole("combobox", { name: "Boundary" }).click();
+  await page.getByRole("option", { name: "Polygon" }).click();
   const points = page.getByLabel("WGS-84 coordinates");
   await points.fill("21,115\n22,115\n22,116");
   await page.getByRole("button", { name: "Submit application" }).click();
@@ -95,21 +113,27 @@ test("applicant corrects circle, time, and altitude errors before submission", a
     return route.fulfill({ json: [] });
   });
   await page.goto(path);
-  await page.getByLabel("Start (UTC)").fill("2099-10-31T10:00");
-  await page.getByLabel("End (UTC)").fill("2099-10-31T09:00");
+  await expect(page.getByLabel("Start at")).toBeVisible();
+  await page.clock.setFixedTime(new Date("2099-10-15T12:00:00Z"));
+  await pickTime(page, "Start at", "10", "00");
+  await pickTime(page, "End at", "09", "00");
   await page.getByLabel("Label").fill(request.label);
   await page.getByLabel("Minimum altitude").fill("10000");
   await page.getByLabel("Maximum altitude").fill("10000");
-  await page.getByLabel("Center latitude").fill("21.5");
-  await page.getByLabel("Center longitude").fill("115");
+  await page.getByLabel("Center latitude").fill("91");
+  await page.getByLabel("Center longitude").fill("-181");
   await page.getByLabel("Radius (NM)").fill("0");
   const submit = page.getByRole("button", { name: "Submit application" });
   await submit.click();
   await expect(page.getByText(/End time must be after/)).toBeVisible();
   await expect(page.getByText(/Maximum altitude must exceed/)).toBeVisible();
   await expect(page.getByText("Radius must be positive.")).toBeVisible();
+  await expect(page.getByText(/Latitude must be between/)).toBeVisible();
+  await expect(page.getByText(/Longitude must be between/)).toBeVisible();
   expect(submissions).toBe(0);
-  await page.getByLabel("End (UTC)").fill("2099-10-31T12:59");
+  await page.getByLabel("Center latitude").fill("21.5");
+  await page.getByLabel("Center longitude").fill("115");
+  await pickTime(page, "End at", "12", "59");
   await page.getByLabel("Minimum altitude").fill("0");
   await page.getByLabel("Radius (NM)").fill("10.8");
   await submit.click();
@@ -143,6 +167,9 @@ test("members with both roles can submit and review", async ({ page }) => {
 
 test("unprivileged members cannot access the form directly", async ({ page }) => {
   await session(page, []);
+  await page.goto("/en/airspace/areas/limited");
+  await expect(page.getByRole("heading", { name: "Restricted Airspaces" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Limited Airspace Applications" })).toHaveCount(0);
   await page.goto(path);
   await expect(page.getByText(/You do not have access/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Submit application" })).toHaveCount(0);

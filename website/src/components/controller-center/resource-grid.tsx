@@ -37,7 +37,7 @@ const CONTROLLING_RESOURCES: ResourceItem[] = [
   { label: msg`Sector Files`, href: "/controller/sector", icon: TbMap2 },
   { label: msg`Controller List`, href: "/controller/controller-list", icon: TbUsers, isPublic: true },
   { label: msg`Station & Frequency`, href: "/airspace/station", icon: TbRadar2, isPublic: true },
-  { label: msg`Restricted Airspace`, href: "/airspace/restricted", icon: TbListDetails, isPublic: true },
+  { label: msg`Restricted Airspace`, href: "/airspace/areas/limited", icon: TbListDetails, isPublic: true },
   { label: msg`Standard Operation Procedures`, href: "/airspace/sop", icon: TbClipboardList, isPublic: true },
   { label: msg`Letter of Agreement`, href: "/controller/loa", icon: TbFileText, isPublic: true },
 ];
