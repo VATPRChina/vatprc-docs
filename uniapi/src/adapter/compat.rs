@@ -22,6 +22,7 @@ pub struct CompatClient {
     http: ClientWithMiddleware,
     metar_endpoint: String,
     online_data_url: String,
+    core_base_url: String,
     cache: Cache<String, String>,
 }
 
@@ -43,11 +44,17 @@ impl CompatClient {
             http,
             metar_endpoint,
             online_data_url: VATSIM_DATA_URL.to_owned(),
+            core_base_url: VATSIM_CORE_BASE_URL.to_owned(),
             cache: Cache::builder()
                 .max_capacity(OUTBOUND_HTTP_CACHE_CAPACITY as u64)
                 .time_to_live(OUTBOUND_HTTP_CACHE_TTL)
                 .build(),
         }
+    }
+
+    pub fn with_core_base_url(mut self, url: String) -> Self {
+        self.core_base_url = url;
+        self
     }
 
     pub fn with_online_data_url(mut self, url: String) -> Self {
@@ -69,13 +76,16 @@ impl CompatClient {
         limit: usize,
         offset: usize,
     ) -> Result<AtcSessionPage, CompatClientError> {
-        let url = format!("{VATSIM_CORE_BASE_URL}/members/{cid}/atc?limit={limit}&offset={offset}");
+        let url = format!(
+            "{}/members/{cid}/atc?limit={limit}&offset={offset}",
+            self.core_base_url
+        );
         Ok(serde_json::from_str(&self.cached_get(&url).await?)?)
     }
 
     #[instrument(skip(self), fields(cid = %cid))]
     pub async fn get_member(&self, cid: &str) -> Result<VatsimMember, CompatClientError> {
-        let url = format!("{VATSIM_CORE_BASE_URL}/members/{cid}");
+        let url = format!("{}/members/{cid}", self.core_base_url);
         Ok(serde_json::from_str(&self.cached_get(&url).await?)?)
     }
 

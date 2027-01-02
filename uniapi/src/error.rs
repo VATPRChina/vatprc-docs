@@ -74,6 +74,7 @@ api_errors!(
         => "{entity} with {id} is not owned by current user",
     Forbidden { allowed_roles: HashSet<UserRole> } => StatusCode::FORBIDDEN
         => "only user with roles {allowed_roles:?} can perform this action",
+    PreferredRouteLimit => StatusCode::TOO_MANY_REQUESTS => "only two airport pairs may be queried in any 24 hours",
     Unauthorized => StatusCode::UNAUTHORIZED
         => "unauthorized",
 

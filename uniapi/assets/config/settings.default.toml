@@ -59,6 +59,7 @@ enabled = false
 token = ""
 
 [utils]
+vatsim_core_base_url = "https://api.vatsim.net/v2"
 vatsim_data_url = "https://data.vatsim.net/v3/vatsim-data.json"
 
 [utils.metar]

@@ -81,12 +81,6 @@ const volunteerItems: NavItem[] = [
   { icon: TbUserSearch, label: msg`User List`, href: "/users" },
   { icon: TbPhotoUp, label: msg`Image Upload Tool`, href: "/docs/utils/image" },
   { icon: TbTable, label: msg`Sheet Management`, href: "/sheets", requireRole: "staff" },
-  {
-    icon: TbRoute,
-    label: msg`Preferred Routes`,
-    href: "/navdata/preferred-routes",
-    requireRole: ["event-coordinator", "operation-director-assistant"],
-  },
 ];
 
 const getContents = (volunteer: boolean): NavGroupData[] => [
@@ -125,6 +119,7 @@ const getContents = (volunteer: boolean): NavGroupData[] => [
       { icon: TbApps, label: msg`Pilot Softwares`, href: "/pilot/pilot-softwares" },
       { icon: TbMap, label: msg`Charts`, href: "https://chartfox.org/", external: true },
       { icon: TbCloud, label: msg`Weather`, href: "https://metar-taf.com/", external: true },
+      { icon: TbRoute, label: msg`Preferred Routes`, href: "/navdata/preferred-routes" },
       { icon: TbCheckupList, label: msg`Flight plan checker`, href: "/flights" },
     ],
   },

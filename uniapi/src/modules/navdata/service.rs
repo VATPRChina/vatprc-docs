@@ -104,7 +104,7 @@ impl NavdataService {
     ) -> NavdataResult<Vec<crate::modules::navdata::model::PreferredRoute>> {
         Ok(self
             .routes
-            .list_preferred_routes(departure, arrival)
+            .list_preferred_routes(departure, arrival, false)
             .await?)
     }
 
@@ -118,5 +118,50 @@ impl NavdataService {
 
     pub fn china_boundaries(&self) -> &ChinaMainlandBoundary {
         &self.china_boundaries
+    }
+}
+
+#[derive(Clone)]
+pub struct PreferredRouteLookup {
+    db: sqlx::PgPool,
+    routes: PreferredRouteRepository,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum LookupError {
+    #[error("airport pair limit reached")]
+    Limit,
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+    #[error(transparent)]
+    Routes(#[from] PreferredRouteRepositoryError),
+}
+
+impl PreferredRouteLookup {
+    pub fn new(db: sqlx::PgPool, navdata: &NavdataService) -> Self {
+        Self {
+            db,
+            routes: navdata.routes.clone(),
+        }
+    }
+
+    pub async fn search(
+        &self,
+        user_id: uuid::Uuid,
+        volunteer: bool,
+        departure: &str,
+        arrival: &str,
+    ) -> Result<Vec<super::model::PreferredRoute>, LookupError> {
+        let mut routes = self
+            .routes
+            .list_preferred_routes(departure, arrival, true)
+            .await?;
+        routes.retain(|route| route.is_public);
+        if !volunteer
+            && !super::repository::record_route_query(&self.db, user_id, departure, arrival).await?
+        {
+            return Err(LookupError::Limit);
+        }
+        Ok(routes)
     }
 }

@@ -4391,20 +4391,30 @@ export interface operations {
   };
   list_preferred_routes: {
     parameters: {
-      query?: never;
+      query: {
+        departure: string;
+        arrival: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Successful response */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
           "application/json": components["schemas"]["PreferredRouteDto"][];
+        };
+      };
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProblemDetails"];
         };
       };
       500: components["responses"]["InternalServerError"];

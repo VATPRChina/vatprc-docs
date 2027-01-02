@@ -125,6 +125,9 @@ msgstr "All applications"
 msgid "All VATPRC positions incl. FSS."
 msgstr "All VATPRC positions incl. FSS."
 
+msgid "Allowed altitudes (ft)"
+msgstr "Allowed altitudes (ft)"
+
 msgid "Already Booked"
 msgstr "Already Booked"
 
@@ -221,6 +224,9 @@ msgstr "Arrival"
 
 msgid "arrival airport"
 msgstr "arrival airport"
+
+msgid "Arrival ICAO"
+msgstr "Arrival ICAO"
 
 msgid "Assign"
 msgstr "Assign"
@@ -591,6 +597,9 @@ msgstr "Departure"
 
 msgid "departure airport"
 msgstr "departure airport"
+
+msgid "Departure ICAO"
+msgstr "Departure ICAO"
 
 msgid "Description"
 msgstr "Description"
@@ -1101,6 +1110,9 @@ msgstr "Loading region data…"
 msgid "Log in to Controller Center"
 msgstr "Log in to Controller Center"
 
+msgid "Log in with your VATSIM account to search preferred routes."
+msgstr "Log in with your VATSIM account to search preferred routes."
+
 msgid "Log in with your VATSIM account to view your controller training, applications, and bookings."
 msgstr "Log in with your VATSIM account to view your controller training, applications, and bookings."
 
@@ -1259,6 +1271,9 @@ msgstr "No past events found in the selected time range."
 
 msgid "No permission"
 msgstr "No permission"
+
+msgid "No preferred routes found."
+msgstr "No preferred routes found."
 
 msgid "No region loaded"
 msgstr "No region loaded"
@@ -1551,6 +1566,9 @@ msgstr "Roles"
 msgid "Route"
 msgstr "Route"
 
+msgid "Route search failed."
+msgstr "Route search failed."
+
 msgid "Run Validation"
 msgstr "Run Validation"
 
@@ -1577,6 +1595,9 @@ msgstr "Save changes"
 
 msgid "Save sheet"
 msgstr "Save sheet"
+
+msgid "Search"
+msgstr "Search"
 
 msgid "Search..."
 msgstr "Search..."
@@ -2083,6 +2104,9 @@ msgstr "Withdraw"
 msgid "Yes"
 msgstr "Yes"
 
+msgid "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Both directions count as one pair. Searches with no results still count."
+msgstr "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Both directions count as one pair. Searches with no results still count."
+
 msgid "You do not have access to limited airspace applications."
 msgstr "You do not have access to limited airspace applications."
 
@@ -2091,6 +2115,9 @@ msgstr "You have no training sessions yet. Apply for a training to get started."
 
 msgid "You have no upcoming ATC bookings."
 msgstr "You have no upcoming ATC bookings."
+
+msgid "You have reached the two-pair limit. Try a pair you searched in the last 24 hours."
+msgstr "You have reached the two-pair limit. Try a pair you searched in the last 24 hours."
 
 msgid "You have responded to this training request."
 msgstr "You have responded to this training request."
