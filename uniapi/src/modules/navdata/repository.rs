@@ -211,11 +211,6 @@ pub(super) async fn record_route_query(
     arrival: &str,
 ) -> Result<bool, sqlx::Error> {
     let mut tx = db.begin().await?;
-    // Serialize even the first concurrent searches, when there are no rows to lock.
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 379))")
-        .bind(user_id)
-        .execute(&mut *tx)
-        .await?;
     sqlx::query("DELETE FROM preferred_route_query WHERE user_id = $1 AND queried_at <= statement_timestamp() - interval '24 hours'")
         .bind(user_id)
         .execute(&mut *tx)
@@ -224,8 +219,9 @@ pub(super) async fn record_route_query(
         r#"
         INSERT INTO preferred_route_query (user_id, departure, arrival)
         SELECT $1, $2, $3
-        WHERE (SELECT count(*) FROM preferred_route_query
-               WHERE user_id = $1 AND (departure, arrival) <> ($2, $3)) < 2
+        WHERE (SELECT count(*) FROM preferred_route_query WHERE user_id = $1) < 2
+           OR EXISTS (SELECT 1 FROM preferred_route_query
+                      WHERE user_id = $1 AND departure = $2 AND arrival = $3)
         ON CONFLICT (user_id, departure, arrival)
         DO UPDATE SET queried_at = excluded.queried_at
         "#,
