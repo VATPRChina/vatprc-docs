@@ -14,9 +14,17 @@ const RouteComponent: FC = () => {
   if (session.isLoading) return <Loader />;
   if (!user)
     return (
-      <Button onClick={redirectToLogin}>
-        <Trans>Login</Trans>
-      </Button>
+      <section aria-labelledby="login-heading" className="container mx-auto flex max-w-3xl flex-col items-start gap-4">
+        <h1 id="login-heading" className="text-2xl font-semibold">
+          <Trans>Preferred Routes</Trans>
+        </h1>
+        <p>
+          <Trans>Log in with your VATSIM account to search preferred routes.</Trans>
+        </p>
+        <Button onClick={redirectToLogin}>
+          <Trans>Login</Trans>
+        </Button>
+      </section>
     );
 
   return (
@@ -27,8 +35,8 @@ const RouteComponent: FC = () => {
       {!user.roles.includes("volunteer") && (
         <p>
           <Trans>
-            You can search two airport pairs in any 24 hours. Repeat searches are allowed. Each direction counts
-            separately, even when no routes are found.
+            You can search two airport pairs in any 24 hours. Repeat searches are allowed. Both directions count as one
+            pair. Searches with no results still count.
           </Trans>
         </p>
       )}

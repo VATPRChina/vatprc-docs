@@ -1104,6 +1104,9 @@ msgstr "正在加载区域数据…"
 msgid "Log in to Controller Center"
 msgstr "登入管制员中心"
 
+msgid "Log in with your VATSIM account to search preferred routes."
+msgstr "请使用您的 VATSIM 账号登录后查询标准航路。"
+
 msgid "Log in with your VATSIM account to view your controller training, applications, and bookings."
 msgstr "使用您的 VATSIM 账户登入，以查看您的管制员培训、申请和预约。"
 
@@ -2092,8 +2095,8 @@ msgstr "撤回"
 msgid "Yes"
 msgstr "是"
 
-msgid "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Each direction counts separately, even when no routes are found."
-msgstr "任意 24 小时内可查询两个机场对，已查询的机场对可重复查询。往返方向分别计数，未找到航路也计入限额。"
+msgid "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Both directions count as one pair. Searches with no results still count."
+msgstr "任意 24 小时内可查询两个机场对，已查询的机场对可重复查询。往返两个方向按一个机场对计算，未找到航路也计入限额。"
 
 msgid "You do not have access to limited airspace applications."
 msgstr "你没有访问受限空域申请页面的权限。"

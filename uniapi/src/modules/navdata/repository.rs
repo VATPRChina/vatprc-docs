@@ -231,8 +231,9 @@ pub(super) async fn record_route_query(
         "#,
     )
     .bind(user_id)
-    .bind(departure)
-    .bind(arrival)
+    // Both directions share a quota entry. Route matching remains directional.
+    .bind(departure.min(arrival))
+    .bind(departure.max(arrival))
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;

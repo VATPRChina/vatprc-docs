@@ -1104,6 +1104,9 @@ msgstr "Loading region data…"
 msgid "Log in to Controller Center"
 msgstr "Log in to Controller Center"
 
+msgid "Log in with your VATSIM account to search preferred routes."
+msgstr "Log in with your VATSIM account to search preferred routes."
+
 msgid "Log in with your VATSIM account to view your controller training, applications, and bookings."
 msgstr "Log in with your VATSIM account to view your controller training, applications, and bookings."
 
@@ -2092,8 +2095,8 @@ msgstr "Withdraw"
 msgid "Yes"
 msgstr "Yes"
 
-msgid "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Each direction counts separately, even when no routes are found."
-msgstr "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Each direction counts separately, even when no routes are found."
+msgid "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Both directions count as one pair. Searches with no results still count."
+msgstr "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Both directions count as one pair. Searches with no results still count."
 
 msgid "You do not have access to limited airspace applications."
 msgstr "You do not have access to limited airspace applications."

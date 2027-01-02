@@ -26,11 +26,13 @@ test("pilots search preferred routes by airport pair", async ({ page }) => {
       ],
     });
   });
+  const session = page.waitForResponse("**/uniapi/api/session");
   await page.goto("/en/events");
+  await session;
   await expect(page.getByRole("button", { name: "Test Pilot" })).toBeVisible();
   await page.getByRole("button", { name: "Pilot", exact: true }).hover();
   await page.getByText("Preferred Routes", { exact: true }).click();
-  await expect(page.getByText(/You can search two/)).toBeVisible();
+  await expect(page.getByText(/Both directions count as one pair/)).toBeVisible();
   await page.getByLabel("Departure ICAO").fill("zbaa");
   const arrival = page.getByLabel("Arrival ICAO");
   const search = page.getByRole("button", { name: "Search", exact: true });
@@ -43,4 +45,28 @@ test("pilots search preferred routes by airport pair", async ({ page }) => {
   await arrival.fill("ZSSS");
   await search.click();
   await expect(page.getByText(/You have reached the two-pair limit/)).toBeVisible();
+});
+
+test("guests can open Preferred Routes and are prompted to log in", async ({ page }) => {
+  await page.route("**/uniapi/**", (route) => route.fulfill({ status: 404 }));
+  await page.route("**/uniapi/api/session", (route) => route.fulfill({ json: { user: null } }));
+  await page.route("**/uniapi/api/events", (route) => route.fulfill({ json: [] }));
+  const searches: string[] = [];
+  await page.route("**/uniapi/api/navdata/preferred-routes**", (route) => {
+    searches.push(route.request().url());
+    return route.fulfill({ status: 401 });
+  });
+  const session = page.waitForResponse("**/uniapi/api/session");
+  await page.goto("/en/events");
+  await session;
+  await expect(page.getByRole("button", { name: "Login" })).toBeVisible();
+  await page.getByRole("button", { name: "Pilot", exact: true }).hover();
+  await page.getByRole("link", { name: "Preferred Routes" }).click();
+  const prompt = page.getByRole("region", { name: "Preferred Routes" });
+  await expect(page.getByText("Log in with your VATSIM account to search preferred routes.")).toBeVisible();
+  await expect(page.getByLabel("Departure ICAO")).toHaveCount(0);
+  expect(searches).toEqual([]);
+  await page.route("**/auth/authorize?**", (route) => route.fulfill({ body: "Login started" }));
+  await prompt.getByRole("button", { name: "Login" }).click();
+  await expect(page).toHaveURL(/\/auth\/authorize\?/);
 });
