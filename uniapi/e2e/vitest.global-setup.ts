@@ -13,6 +13,7 @@ export default async function setup(context: {
   try {
     const backend = await startBackend({
       APP_UTILS__VATSIM_DATA_URL: vatsim.url,
+      APP_UTILS__VATSIM_CORE_BASE_URL: vatsim.coreBaseUrl,
       APP_STORAGE__SECTOR_R2__ENDPOINT: r2.url,
       APP_STORAGE__SECTOR_R2__BUCKET: "sectors",
       APP_STORAGE__SECTOR_R2__ACCESS_KEY_ID: "test-access-key",

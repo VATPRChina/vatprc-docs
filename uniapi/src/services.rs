@@ -85,6 +85,7 @@ impl Services {
         let user = UserService::new(db.clone(), moodle.clone(), audit_log.clone());
         let compat_client =
             CompatClient::new(http_client.clone(), settings.utils.metar.endpoint.clone())
+                .with_core_base_url(settings.utils.vatsim_core_base_url.clone())
                 .with_online_data_url(settings.utils.vatsim_data_url.clone());
         let atc_position = AtcPositionService::new(db.clone(), audit_log.clone());
         let controller = ControllerService::new(

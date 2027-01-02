@@ -187,6 +187,7 @@ pub struct Moodle {
 #[derive(Debug, Deserialize, Clone)]
 pub struct Utils {
     pub vatsim_data_url: String,
+    pub vatsim_core_base_url: String,
     pub metar: Metar,
 }
 
