@@ -125,6 +125,9 @@ msgstr "全部申请"
 msgid "All VATPRC positions incl. FSS."
 msgstr "包含 FSS 在内的所有 VATPRC 席位。"
 
+msgid "Allowed altitudes (ft)"
+msgstr "允许高度（英尺）"
+
 msgid "Already Booked"
 msgstr "已被预订"
 
@@ -221,6 +224,9 @@ msgstr "到达机场"
 
 msgid "arrival airport"
 msgstr "到达机场"
+
+msgid "Arrival ICAO"
+msgstr "到达机场 ICAO 代码"
 
 msgid "Assign"
 msgstr "指派"
@@ -588,6 +594,9 @@ msgstr "出发机场"
 
 msgid "departure airport"
 msgstr "出发机场"
+
+msgid "Departure ICAO"
+msgstr "起飞机场 ICAO 代码"
 
 msgid "Description"
 msgstr "描述"
@@ -1248,6 +1257,9 @@ msgstr "所选时间范围内没有历史活动。"
 msgid "No permission"
 msgstr "没有权限"
 
+msgid "No preferred routes found."
+msgstr "未找到标准航路。"
+
 msgid "No region loaded"
 msgstr "尚未加载区域"
 
@@ -1405,7 +1417,7 @@ msgid "Position"
 msgstr "席位"
 
 msgid "Preferred Routes"
-msgstr "推荐航路"
+msgstr "标准航路"
 
 msgid "Previous events"
 msgstr "上一批活动"
@@ -1539,6 +1551,9 @@ msgstr "权限"
 msgid "Route"
 msgstr "航路"
 
+msgid "Route search failed."
+msgstr "航路查询失败。"
+
 msgid "Run Validation"
 msgstr "运行验证"
 
@@ -1565,6 +1580,9 @@ msgstr "保存变更"
 
 msgid "Save sheet"
 msgstr "保存表单"
+
+msgid "Search"
+msgstr "查询"
 
 msgid "Search..."
 msgstr "搜索..."
@@ -2074,6 +2092,9 @@ msgstr "撤回"
 msgid "Yes"
 msgstr "是"
 
+msgid "You can search two airport pairs in any 24 hours. Repeat searches are allowed. Each direction counts separately, even when no routes are found."
+msgstr "任意 24 小时内可查询两个机场对，已查询的机场对可重复查询。往返方向分别计数，未找到航路也计入限额。"
+
 msgid "You do not have access to limited airspace applications."
 msgstr "你没有访问受限空域申请页面的权限。"
 
@@ -2082,6 +2103,9 @@ msgstr "你还没有训练记录，报名一次训练开始你的进阶之旅。
 
 msgid "You have no upcoming ATC bookings."
 msgstr "您没有即将开始的管制席位预约。"
+
+msgid "You have reached the two-pair limit. Try a pair you searched in the last 24 hours."
+msgstr "已达两个机场对的查询上限。您仍可查询过去 24 小时内查过的机场对。"
 
 msgid "You have responded to this training request."
 msgstr "您已回复该训练申请。"

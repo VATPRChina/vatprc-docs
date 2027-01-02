@@ -1,0 +1,54 @@
+import { expect, test as base } from "vitest";
+import { getClient } from "../../lib/backend.js";
+
+type Client = Awaited<ReturnType<typeof getClient>>;
+const test = base.extend<{ pilot: Client }>({
+  pilot: async ({}, use) => use(await getClient([])),
+});
+
+const search = (client: Client, departure: string, arrival: string) =>
+  client.GET("/api/navdata/preferred-routes", {
+    params: { query: { departure, arrival } },
+  });
+
+test("requires authentication", async () => {
+  expect(
+    (await search(await getClient(), "ZBAA", "ZSPD")).response.status,
+  ).toBe(401);
+});
+
+test("normalizes airport codes and allows repeats at the limit", async ({
+  pilot,
+}) => {
+  expect((await search(pilot, "BAD", "ZSPD")).response.status).toBe(400);
+  expect((await search(pilot, " zbaa ", "zspd")).data).toMatchObject([
+    {
+      departure: "ZBAA",
+      arrival: "ZSPD",
+      raw_route: expect.stringContaining("ELKUR"),
+      remarks: "SOP",
+    },
+  ]);
+  expect((await search(pilot, "ZSPD", "ZBAA")).data).toHaveLength(1);
+  expect((await search(pilot, "ZBAA", "ZGGG")).response.status).toBe(429);
+  expect((await search(pilot, "ZBAA", "ZSPD")).response.status).toBe(200);
+  expect((await search(await getClient([]), "ZBAA", "ZGGG")).data).toEqual([]);
+});
+
+test("serializes concurrent requests per pilot", async ({ pilot }) => {
+  const results = await Promise.all(
+    ["ZSPD", "ZGGG", "ZSSS"].map((arrival) => search(pilot, "ZBAA", arrival)),
+  );
+  expect(results.map(({ response }) => response.status).sort()).toEqual([
+    200, 200, 429,
+  ]);
+});
+
+test("volunteers have unlimited searches", async () => {
+  const volunteer = await getClient(["volunteer"]);
+  for (const arrival of ["ZSPD", "ZGGG", "ZSSS"]) {
+    expect((await search(volunteer, "ZBAA", arrival)).response.status).toBe(
+      200,
+    );
+  }
+});

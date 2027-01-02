@@ -34,6 +34,7 @@ impl PreferredRouteRepository {
         &self,
         departure: &str,
         arrival: &str,
+        airports_only: bool,
     ) -> Result<Vec<PreferredRoute>, PreferredRouteRepositoryError> {
         // Keep the source order: matching uses the first suitable route in each priority tier.
         let records = sqlx::query_as::<_, PreferredRouteRecord>(
@@ -44,11 +45,13 @@ impl PreferredRouteRepository {
             FROM Routes
             WHERE coalesce(nullif(trim(Dep), ''), trim(Waypoint1)) = ? COLLATE NOCASE
                 AND coalesce(nullif(trim(Arr), ''), trim(Waypoint2)) = ? COLLATE NOCASE
+                AND (NOT ? OR (trim(Dep) <> '' AND trim(Arr) <> ''))
             ORDER BY rowid
             "#,
         )
         .bind(departure)
         .bind(arrival)
+        .bind(airports_only)
         .fetch_all(&self.db)
         .await?;
         records.into_iter().map(PreferredRoute::try_from).collect()
@@ -200,3 +203,38 @@ const STANDARD_ALTITUDE_TO_FLIGHT_LEVEL: &[(i32, i32)] = &[
     (13100, 43000),
     (14300, 46900),
 ];
+
+pub(super) async fn record_route_query(
+    db: &sqlx::PgPool,
+    user_id: uuid::Uuid,
+    departure: &str,
+    arrival: &str,
+) -> Result<bool, sqlx::Error> {
+    let mut tx = db.begin().await?;
+    // Serialize even the first concurrent searches, when there are no rows to lock.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 379))")
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM preferred_route_query WHERE user_id = $1 AND queried_at <= statement_timestamp() - interval '24 hours'")
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+    let result = sqlx::query(
+        r#"
+        INSERT INTO preferred_route_query (user_id, departure, arrival)
+        SELECT $1, $2, $3
+        WHERE (SELECT count(*) FROM preferred_route_query
+               WHERE user_id = $1 AND (departure, arrival) <> ($2, $3)) < 2
+        ON CONFLICT (user_id, departure, arrival)
+        DO UPDATE SET queried_at = excluded.queried_at
+        "#,
+    )
+    .bind(user_id)
+    .bind(departure)
+    .bind(arrival)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(result.rows_affected() == 1)
+}

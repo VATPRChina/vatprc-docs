@@ -26,6 +26,13 @@ pub enum LevelRestrictionType {
     FlightLevel,
 }
 
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct PreferredRouteQuery {
+    pub departure: String,
+    pub arrival: String,
+}
+
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PreferredRouteDto {
     pub id: String,
@@ -38,4 +45,28 @@ pub struct PreferredRouteDto {
     pub remarks: String,
     pub valid_from: Option<DateTime<Utc>>,
     pub valid_until: Option<DateTime<Utc>>,
+}
+
+impl From<super::model::PreferredRoute> for PreferredRouteDto {
+    fn from(route: super::model::PreferredRoute) -> Self {
+        use super::model::CruiseAltitudeType;
+        Self {
+            id: route.name,
+            departure: route.departure,
+            arrival: route.arrival,
+            raw_route: route.raw_route,
+            cruising_level_restriction: match route.cruising_level_restriction {
+                CruiseAltitudeType::StandardEven => LevelRestrictionType::StandardEven,
+                CruiseAltitudeType::StandardOdd => LevelRestrictionType::StandardOdd,
+                CruiseAltitudeType::Standard => LevelRestrictionType::Standard,
+                CruiseAltitudeType::FlightLevelEven => LevelRestrictionType::FlightLevelEven,
+                CruiseAltitudeType::FlightLevelOdd => LevelRestrictionType::FlightLevelOdd,
+            },
+            allowed_altitudes: route.allowed_altitudes,
+            minimal_altitude: route.minimal_altitude,
+            remarks: route.remarks,
+            valid_from: route.valid_from,
+            valid_until: route.valid_until,
+        }
+    }
 }

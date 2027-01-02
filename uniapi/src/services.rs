@@ -20,7 +20,7 @@ use crate::modules::controller::service::ControllerService;
 use crate::modules::event::service::{EventPositionLookup, EventService};
 use crate::modules::flight::service::FlightService;
 use crate::modules::limited_airspace::service::LimitedAirspaceService;
-use crate::modules::navdata::service::NavdataService;
+use crate::modules::navdata::service::{NavdataService, PreferredRouteLookup};
 use crate::modules::sector_release::service::SectorReleaseService;
 use crate::modules::sheet::service::SheetService;
 use crate::modules::training::service::{TrainingApplicationService, TrainingService};
@@ -53,6 +53,7 @@ pub struct Services {
     http_client: ClientWithMiddleware,
     image_storage: SmmsClient,
     moodle: MoodleClient,
+    preferred_routes: PreferredRouteLookup,
     refresh_token: RefreshTokenService,
     sector_release: SectorReleaseService,
     sheet: SheetService,
@@ -93,6 +94,7 @@ impl Services {
             atc_position.clone(),
             compat_client.clone(),
         );
+        let preferred_routes = PreferredRouteLookup::new(db.clone(), &navdata);
         let flight = FlightService::new(compat_client.clone(), navdata, user.clone());
         let sector_storage = settings
             .storage
@@ -161,6 +163,7 @@ impl Services {
             atc_position,
             event,
             flight,
+            preferred_routes,
             sector_release,
             sheet,
             training,
@@ -266,6 +269,10 @@ impl Services {
 
     pub fn event(&self) -> &EventService {
         &self.event
+    }
+
+    pub fn preferred_routes(&self) -> &PreferredRouteLookup {
+        &self.preferred_routes
     }
 
     pub fn flight(&self) -> &FlightService {
