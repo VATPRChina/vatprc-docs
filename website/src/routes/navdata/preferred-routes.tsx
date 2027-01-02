@@ -3,7 +3,17 @@ import { $api, redirectToLogin } from "@/lib/client";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Alert, Button, Loader, Paper, TextInput } from "@mantine/core";
 import { createFileRoute } from "@tanstack/react-router";
-import type { FC } from "react";
+import type { ChangeEventHandler, FC } from "react";
+
+const normalizeIcao: ChangeEventHandler<HTMLInputElement> = ({ currentTarget: input }) => {
+  const { value, selectionStart } = input;
+  const caret = value.slice(0, selectionStart ?? value.length).replace(/[^A-Za-z]/g, "").length;
+  input.value = value
+    .replace(/[^A-Za-z]/g, "")
+    .toUpperCase()
+    .slice(0, 4);
+  input.setSelectionRange(caret, caret);
+};
 
 const RouteComponent: FC = () => {
   const { t, i18n } = useLingui();
@@ -48,7 +58,7 @@ const RouteComponent: FC = () => {
           const departure = form.get("departure");
           const arrival = form.get("arrival");
           if (typeof departure !== "string" || typeof arrival !== "string") return;
-          mutate({ params: { query: { departure: departure.toUpperCase(), arrival: arrival.toUpperCase() } } });
+          mutate({ params: { query: { departure, arrival } } });
         }}
       >
         <TextInput
@@ -56,16 +66,16 @@ const RouteComponent: FC = () => {
           label={t`Departure ICAO`}
           placeholder="ZBAA"
           required
-          pattern="[A-Za-z]{4}"
-          maxLength={4}
+          pattern="[A-Z]{4}"
+          onChange={normalizeIcao}
         />
         <TextInput
           name="arrival"
           label={t`Arrival ICAO`}
           placeholder="ZSPD"
           required
-          pattern="[A-Za-z]{4}"
-          maxLength={4}
+          pattern="[A-Z]{4}"
+          onChange={normalizeIcao}
         />
         <Button type="submit" loading={isPending}>
           <Trans>Search</Trans>

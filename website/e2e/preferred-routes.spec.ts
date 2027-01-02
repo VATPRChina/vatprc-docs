@@ -33,10 +33,13 @@ test("pilots search preferred routes by airport pair", async ({ page }) => {
   await page.getByRole("button", { name: "Pilot", exact: true }).hover();
   await page.getByText("Preferred Routes", { exact: true }).click();
   await expect(page.getByText(/Both directions count as one pair/)).toBeVisible();
-  await page.getByLabel("Departure ICAO").fill("zbaa");
+  const departure = page.getByLabel("Departure ICAO");
+  await departure.fill("  z-b1Aa! ");
+  await expect(departure).toHaveValue("ZBAA");
   const arrival = page.getByLabel("Arrival ICAO");
   const search = page.getByRole("button", { name: "Search", exact: true });
-  await arrival.fill("zspd");
+  await arrival.pressSequentially("z s2p-d");
+  await expect(arrival).toHaveValue("ZSPD");
   await search.click();
   await expect(page.getByText("ELKUR W40 YQG")).toBeVisible();
   await arrival.fill("ZGGG");
